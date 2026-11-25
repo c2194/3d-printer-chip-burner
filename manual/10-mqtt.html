@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MQTT 远程控制 · 刺儿头用户手册</title>
+<link rel="stylesheet" href="assets/manual.css">
+<script>try{var t=localStorage.getItem('manual-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body data-page="10">
+
+<header class="topbar">
+  <button class="hamb" id="hamb" aria-label="打开目录">☰</button>
+  <a class="tb-title" href="index.html">刺儿头用户手册</a>
+  <span class="tb-crumb">MQTT 远程控制</span>
+  <span class="tb-spacer"></span>
+  <span class="tb-version">固件 ≥ 1.12.36</span>
+  <button class="tb-theme" id="themeBtn" title="切换主题">◐</button>
+</header>
+
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+  <div class="side-brand">
+    <span class="logo">2BZ</span>
+    <div><b>刺儿头离线烧录器</b><small>用户使用手册</small></div>
+  </div>
+  <nav class="side-nav">
+    <div class="grp">开始</div>
+    <a href="index.html"><span class="num">·</span>快速上手</a>
+    <a href="01-hardware.html"><span class="num">1</span>硬件与接线</a>
+    <a href="02-basic.html"><span class="num">2</span>按键与屏幕</a>
+    <a href="03-network.html"><span class="num">3</span>WiFi 与上传服务</a>
+    <div class="grp">日常使用</div>
+    <a href="04-web.html"><span class="num">4</span>网页端管理</a>
+    <a href="05-esp.html"><span class="num">5</span>ESP 系列烧录</a>
+    <a href="06-arm.html"><span class="num">6</span>ARM Cortex-M 烧录</a>
+    <a href="07-stm8.html"><span class="num">7</span>STM8 烧录</a>
+    <a href="08-icp-i2c-spi.html"><span class="num">8</span>ICP / I2C / SPI</a>
+    <div class="grp">进阶</div>
+    <a href="09-debug.html"><span class="num">9</span>无线调试与串口</a>
+    <a class="on" href="10-mqtt.html"><span class="num">10</span>MQTT 远程控制</a>
+    <div class="grp">维护</div>
+    <a href="11-update.html"><span class="num">11</span>升级与维护</a>
+    <a href="12-faq.html"><span class="num">12</span>常见问题</a>
+  </nav>
+  <div class="side-foot">
+    适用固件 1.12.36 及以上<br>
+    文档更新：2026-11-12
+  </div>
+</aside>
+
+<main class="main">
+<div class="wrap">
+<article>
+
+  <h1>10. MQTT 远程控制</h1>
+  <p class="subtitle">让设备接入 MQTT 服务器，由上位机查询状态、探测芯片、下发烧录任务，搭建无人值守产线。</p>
+
+  <div class="note info">
+    <span class="nt">完整协议手册</span>
+    本章是使用摘要。字段级细节、全部失败原因、完整 Python 参考实现见 <code>doc/mqtt-manual.md</code>。
+  </div>
+
+  <h2 id="how">工作方式</h2>
+  <ul>
+    <li>设备是 MQTT 客户端，<b>上行固定发到 <code>pgm/s</code></b>，<b>下行订阅 <code>pgm/c/&lt;设备ID&gt;</code></b>。</li>
+    <li>设备 ID 是 9 位字符串（本机 WiFi MAC 的 62 进制编码），出厂固定；连接成功时通过 <code>HI</code> 消息上报。</li>
+    <li>消息体是单行 JSON，必须含 <code>"C":"命令名"</code>；QoS 0，不使用 retain。</li>
+    <li><b>按需启用</b>：只有停留在「MQTT控制」页（或 3D 打印自动烧录流程）时才连接 broker，离开即断开。无人值守请让设备常驻该页。</li>
+    <li>固件文件不经 MQTT 传输 —— 固件仍在 SD 卡里，MQTT 只下“烧哪个”的指令。</li>
+  </ul>
+
+  <h2 id="setup">五步接通</h2>
+  <ol class="steps">
+    <li><b>准备 broker</b>局域网内装 Mosquitto / EMQX（开放 1883 明文；本机不支持 TLS）。</li>
+    <li><b>配置服务器</b>网页端 → 设置 → MQTT 服务器：地址、端口、用户名、密码并保存。</li>
+    <li><b>让设备上线</b>网络 → MQTT控制，屏幕显示绿色「已连接到」即成功。</li>
+    <li><b>准备固件</b>通过网页或读卡器放入对应目录（ESP → <code>/U-BIN</code>，ARM → <code>/S-BIN</code> …）。</li>
+    <li><b>发命令</b>向 <code>pgm/c/&lt;设备ID&gt;</code> 发布 <code>{"C":"getV"}</code>，在 <code>pgm/s</code> 收到版本回包即联通。</li>
+  </ol>
+
+  <h2 id="topics">主题与字段</h2>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>方向</th><th>主题</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>设备 → 服务端</td><td><code>pgm/s</code></td><td>所有设备共用上行主题，靠 <code>ID</code> 区分来源</td></tr>
+      <tr><td>服务端 → 设备</td><td><code>pgm/c/&lt;设备ID&gt;</code></td><td>单播</td></tr>
+      <tr><td>服务端 → 全部设备</td><td><code>pgm/c/all</code></td><td>广播；目前只有 <code>hello</code> 有意义</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>字段</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td><code>ID</code></td><td>发出消息的<b>烧录器</b> ID（大写），除 HI 本身外所有上行都带</td></tr>
+      <tr><td><code>id</code></td><td>被烧录的<b>目标芯片</b> ID / MAC（小写）</td></tr>
+      <tr><td><code>rid</code></td><td>请求号：下行带上，该命令产生的所有上行原样回带，≤32 字符。自动化强烈建议每条都带</td></tr>
+      <tr><td><code>C</code></td><td>命令名，回包与请求一致</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2 id="commands">命令一览</h2>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>命令</th><th>类型</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td><code>HI</code>（上行）</td><td>通知</td><td>上线/心跳，连接成功后立即发，之后每 20 秒</td></tr>
+      <tr><td><code>hello</code></td><td>同步</td><td>要求设备立即回 HI（设备发现）</td></tr>
+      <tr><td><code>getV</code></td><td>同步</td><td>固件版本</td></tr>
+      <tr><td><code>status</code></td><td>同步</td><td>忙闲 / 进度 / 最近一次结果</td></tr>
+      <tr><td><code>heap</code></td><td>同步</td><td>内存诊断</td></tr>
+      <tr><td><code>esp-list</code> <code>arm-list</code> <code>s8-list</code> <code>n51-list</code> <code>i2c-list</code> <code>spi-list</code></td><td>同步</td><td>列出 SD 卡里对应类型的固件（每页 10 条）</td></tr>
+      <tr><td><code>esp-info</code> <code>arm-info</code> <code>s8-info</code> <code>n51-info</code> <code>i2c-info</code> <code>spi-info</code></td><td>同步</td><td>探测目标芯片（ESP 1~2 秒，其余 ≤约 3 秒）</td></tr>
+      <tr><td><code>esp-write</code> <code>arm-write</code> <code>s8-write</code> <code>n51-write</code> <code>i2c-write</code> <code>spi-write</code></td><td><b>异步</b></td><td>下发烧录任务；进度/终态用同一 <code>rid</code> 回包</td></tr>
+      <tr><td><code>job-begin</code> / <code>job-chunk</code> / <code>job-end</code> / <code>job-get</code></td><td>同步</td><td>3D 打印自动烧录任务文件的上传/读取</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2 id="examples">常用示例</h2>
+
+  <h3 id="ex-status">查询状态</h3>
+  <pre><code>→ {"C":"status","rid":"1"}
+← {"ID":"0AbCdEfGh","rid":"1","C":"status","busy":0,"queued":0,"op":"",
+   "firmware":"","pct":0,"last":"done","lastFw":"demo.bin","lastErr":"",
+   "ver":"1.12.36"}</code></pre>
+
+  <h3 id="ex-info">探测芯片</h3>
+  <pre><code>→ {"C":"esp-info","rid":"a1"}
+← {"ID":"…","rid":"a1","C":"esp-info","ok":1,"chip":"ESP32","rev":"v1.1",
+   "mac":"24:0A:C4:12:34:56","id":"0bfGs9zCu","flash":"4MB",
+   "sec":1,"boot":0,"enc":0,"dl":0,"jtag":0,"lock":0}</code></pre>
+  <p>其他类型：<code>arm-info</code> 返回 <code>chip</code> / <code>dev</code> / <code>flash</code> / <code>uid</code> / <code>flashable</code>；<code>s8-info</code> 返回 <code>chip</code>（STM8S/STM8L）与密度；<code>spi-info</code> 返回 JEDEC 与容量；<code>i2c-info</code> 返回有应答的片选号。</p>
+
+  <h3 id="ex-write">烧录（异步）</h3>
+  <pre><code>→ {"C":"esp-write","name":"demo.bin","rid":"job-0001"}
+← {"ID":"…","rid":"job-0001","C":"esp-write","st":"burn","pct":"45","firmware":"demo.bin"}
+← {"ID":"…","rid":"job-0001","C":"esp-write","st":"done","firmware":"demo.bin",
+   "listID":"3","sec":"4.7","chip":"ESP32","flash":"4MB","id":"0bfGs9zCu"}</code></pre>
+  <ul>
+    <li><code>st</code>：<code>burn</code> 进行中，<code>done</code> / <code>fail</code> 才是终态。</li>
+    <li>用 <code>name</code> 指定固件（推荐）；<code>listID</code> 的编号会随新固件上传而变化，不要硬编码。</li>
+    <li>烧录命令是“投递即执行”，<b>没有取消命令</b>；同一时刻只允许一个烧录任务。</li>
+    <li>非 ESP 类型的烧录仅在屏幕停留在「MQTT控制」页时可用。</li>
+  </ul>
+
+  <h2 id="automation">自动化可靠性要点</h2>
+  <ol>
+    <li><b>每条命令都带唯一 <code>rid</code></b>（如 <code>工单号-序号</code>），按 rid 配对回包，避免旧回包串台。</li>
+    <li><b>QoS 0 可能丢包</b>：设置等待超时；超时后用 <code>status</code> 确认实际状态，<b>不要盲目重发 <code>*-write</code></b>（可能重复烧录并消耗次数）。</li>
+    <li><b>烧录用空闲超时</b>：收到 <code>burn</code> 进度就续期；建议空闲 30 秒、总上限按固件大小估算。小固件可能只有 done。</li>
+    <li><b>离线判定 ≥ 45 秒</b>：设备每 20 秒发 HI；擦除/写入期间可能数秒无消息。</li>
+    <li><b>换片后先 <code>*-info</code></b> 确认目标在位、<code>lock=0</code>、型号与工单一致，再 <code>*-write</code>。设备不知道是否换了片。</li>
+    <li><b>永远用大写 <code>ID</code> 过滤设备</b>，不要把目标芯片的 <code>id</code> 当设备 ID。</li>
+  </ol>
+
+  <h2 id="python">Python 最小示例</h2>
+  <pre><code>import json, queue, time, uuid
+import paho.mqtt.client as mqtt   # pip install paho-mqtt
+
+HOST, DEV, USER, PWD = "192.168.1.10", "0AbCdEfGh", "user", "pass"
+
+waiters = {}
+cli = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2,
+                  client_id="auto-" + uuid.uuid4().hex[:8])
+cli.username_pw_set(USER, PWD)
+cli.on_connect = lambda c, u, f, rc, p=None: c.subscribe("pgm/s")
+
+def on_message(c, u, msg):
+    d = json.loads(msg.payload)
+    if d.get("ID") == DEV and d.get("rid") in waiters:
+        waiters[d["rid"]].put(d)
+
+cli.on_message = on_message
+cli.connect(HOST, 1883, keepalive=30)
+cli.loop_start()
+
+def call(cmd, idle=10, final=None):
+    rid = uuid.uuid4().hex[:8]
+    q = waiters[rid] = queue.Queue()
+    cli.publish(f"pgm/c/{DEV}", json.dumps(dict(cmd, rid=rid)))
+    end = time.time() + 600
+    try:
+        while time.time() &lt; end:
+            d = q.get(timeout=idle)
+            if final is None or final(d):
+                return d
+    finally:
+        waiters.pop(rid, None)
+
+print(call({"C": "esp-info"}, idle=8))
+print(call({"C": "esp-write", "name": "demo.bin"}, idle=30,
+           final=lambda d: d.get("st") in ("done", "fail")))
+cli.loop_stop()</code></pre>
+
+  <h2 id="broker">Broker 与安全</h2>
+  <ul>
+    <li>局域网可用 Mosquitto；给每台设备独立账号并配置 ACL，只允许订阅自己的 <code>pgm/c/&lt;ID&gt;</code>、发布到 <code>pgm/s</code>。</li>
+    <li>本机 MQTT 为明文（无 TLS）。不要把 1883 端口直接暴露到公网；跨网段请用 VPN 或内网穿透的加密隧道。</li>
+    <li>自动化上位机建议记录：时间、设备 ID、rid、固件名、目标 chip/id 或 uid、耗时、结果、失败原因，便于追溯。</li>
+  </ul>
+
+  <h2 id="trouble">排错</h2>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>现象</th><th>排查</th></tr></thead>
+    <tbody>
+      <tr><td>屏幕一直“正在连接”</td><td>broker 地址/端口/账号错误；电脑防火墙拦截 1883；设备不在同一网段</td></tr>
+      <tr><td>屏幕绿了但收不到回包</td><td>发到了错误的 <code>pgm/c/&lt;ID&gt;</code>；订阅的 <code>pgm/s</code> 被 ACL 拒绝；消息不是单行 JSON</td></tr>
+      <tr><td>设备离线</td><td>离开 MQTT 控制页会自动断开，确认屏幕仍在该页；WiFi 掉线</td></tr>
+      <tr><td>回 <code>设备忙</code></td><td>已有任务在跑；等终态或 <code>status</code> 显示 <code>busy=0</code></td></tr>
+      <tr><td>回 <code>固件不存在</code></td><td>名称与 SD 卡里的条目不一致（含扩展名）；先发 <code>*-list</code></td></tr>
+      <tr><td>回 <code>固件错误</code> / <code>次数已用完</code></td><td>档案缺失/文件损坏/SHA 不符，或授权次数用尽</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <nav class="pager">
+    <a class="prev" href="09-debug.html"><small>上一章</small><b>← 9. 无线调试与串口</b></a>
+    <a class="next" href="11-update.html"><small>下一章</small><b>11. 升级与维护 →</b></a>
+  </nav>
+
+  <footer class="site">
+    <span>刺儿头离线烧录器 · 用户使用手册</span>
+    <span>适用固件 1.12.36+</span>
+    <span>更新日期 2026-11-12</span>
+  </footer>
+
+</article>
+
+<nav class="toc" id="pageToc"></nav>
+</div>
+</main>
+</div>
+
+<script src="assets/manual.js"></script>
+</body>
+</html>

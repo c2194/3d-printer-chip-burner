@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>升级与维护 · 刺儿头用户手册</title>
+<link rel="stylesheet" href="assets/manual.css">
+<script>try{var t=localStorage.getItem('manual-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body data-page="11">
+
+<header class="topbar">
+  <button class="hamb" id="hamb" aria-label="打开目录">☰</button>
+  <a class="tb-title" href="index.html">刺儿头用户手册</a>
+  <span class="tb-crumb">升级与维护</span>
+  <span class="tb-spacer"></span>
+  <span class="tb-version">固件 ≥ 1.12.36</span>
+  <button class="tb-theme" id="themeBtn" title="切换主题">◐</button>
+</header>
+
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+  <div class="side-brand">
+    <span class="logo">2BZ</span>
+    <div><b>刺儿头离线烧录器</b><small>用户使用手册</small></div>
+  </div>
+  <nav class="side-nav">
+    <div class="grp">开始</div>
+    <a href="index.html"><span class="num">·</span>快速上手</a>
+    <a href="01-hardware.html"><span class="num">1</span>硬件与接线</a>
+    <a href="02-basic.html"><span class="num">2</span>按键与屏幕</a>
+    <a href="03-network.html"><span class="num">3</span>WiFi 与上传服务</a>
+    <div class="grp">日常使用</div>
+    <a href="04-web.html"><span class="num">4</span>网页端管理</a>
+    <a href="05-esp.html"><span class="num">5</span>ESP 系列烧录</a>
+    <a href="06-arm.html"><span class="num">6</span>ARM Cortex-M 烧录</a>
+    <a href="07-stm8.html"><span class="num">7</span>STM8 烧录</a>
+    <a href="08-icp-i2c-spi.html"><span class="num">8</span>ICP / I2C / SPI</a>
+    <div class="grp">进阶</div>
+    <a href="09-debug.html"><span class="num">9</span>无线调试与串口</a>
+    <a href="10-mqtt.html"><span class="num">10</span>MQTT 远程控制</a>
+    <div class="grp">维护</div>
+    <a class="on" href="11-update.html"><span class="num">11</span>升级与维护</a>
+    <a href="12-faq.html"><span class="num">12</span>常见问题</a>
+  </nav>
+  <div class="side-foot">
+    适用固件 1.12.36 及以上<br>
+    文档更新：2026-11-12
+  </div>
+</aside>
+
+<main class="main">
+<div class="wrap">
+<article>
+
+  <h1>11. 升级与维护</h1>
+  <p class="subtitle">三条升级通道（固件 / UI 资源 / 芯片库）、SD 卡结构与日常维护。</p>
+
+  <h2 id="channels">三条升级通道</h2>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>入口</th><th>更新内容</th><th>存储位置</th><th>是否需要重刷固件</th></tr></thead>
+    <tbody>
+      <tr><td>网络 → 版本更新</td><td>设备主固件（OTA）</td><td>Flash app0/app1</td><td>本身即固件更新</td></tr>
+      <tr><td>网络 → UI更新</td><td>图片、字体等界面资源</td><td>设备文件系统（LittleFS）</td><td>不需要</td></tr>
+      <tr><td>网络 → 芯片库更新</td><td>SD 整包：固件目录、芯片库、网页、接线图</td><td>SD 卡</td><td>不需要</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>三条通道都要求设备已连接 WiFi（进入入口时设备会自动连接已保存的网络）。</p>
+
+  <h2 id="ota">版本更新（OTA）</h2>
+  <ol class="steps">
+    <li>网络 → <span class="badge">版本更新</span>。设备连接 WiFi 后检查服务器上的新版本。</li>
+    <li>结果显示页：<kbd>右</kbd>（<code>更新</code>）开始下载；<kbd>左</kbd> / <kbd>中</kbd> 返回。</li>
+    <li>下载完成后自动校验并重启进入新固件（约 2 秒）。</li>
+    <li>下载失败会显示失败页并保留原因，可按键重试；设备最多自动重试 3 次。</li>
+  </ol>
+
+  <div class="note warn">
+    <span class="nt">升级期间</span>
+    <ul>
+      <li><b>不要断电</b>，不要拔 SD 卡，不要同时使用网页上传。设备会临时让出 80 端口与 MQTT 连接。</li>
+      <li>OTA 只带主固件，<b>不包含 SD 卡上的网页与芯片库</b>；两者需要分别更新。</li>
+      <li>下载地址必须为 <code>http://</code>（设备不支持 HTTPS OTA）；服务器上放的是 app 镜像 <code>firmware.bin</code>，不能放 merged 整片包。</li>
+      <li>失败的常见原因：WiFi 未配网 / 连接失败 / 请求失败 / 下载失败 / 内存不足。屏幕会显示具体原因，重试或检查网络。</li>
+    </ul>
+  </div>
+
+  <h3 id="ota-recover">OTA 失败后怎么办</h3>
+  <ul>
+    <li>设备有 app0/app1 两个分区，正常的失败不会破坏当前运行分区；重新检查网络后重试即可。</li>
+    <li>如果设备已经无法正常启动（极端情况），只能通过 USB 重新烧录固件。此时需要 app 镜像（不是整片合并镜像），使用 esptool 写入对应分区。</li>
+    <li>设备端自升级链的前提是“当前固件至少能启动并联网”；坏 OTA 的版本需要用 USB 修一次，之后才能继续远程更新。</li>
+  </ul>
+
+  <h2 id="uiup">UI 更新</h2>
+  <p>网络 → <span class="badge">UI更新</span>。设备从服务器清单下载图片、字体等资源到内部文件系统，用于更新启动图、图标、接线图等界面素材。</p>
+  <ul>
+    <li>结果页按键：<kbd>左</kbd>（<code>更新</code>）/ <kbd>右</kbd> 或 <kbd>中</kbd>（<code>退出</code>）。</li>
+    <li>只更新资源文件，不改固件，不会重启。</li>
+    <li>设备文件系统约 600KB；空间不足时更新会失败。若反复失败，可清理内部文件系统（见 <a href="#cleanup">空间清理</a>）。</li>
+  </ul>
+
+  <h2 id="chipup">芯片库更新（SD 整包）</h2>
+  <p>网络 → <span class="badge">芯片库更新</span>。设备下载 <code>SD.zip</code> 并按顺序解压到 SD 卡，内容通常包括：</p>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>目录 / 文件</th><th>内容</th></tr></thead>
+    <tbody>
+      <tr><td><code>/U-BIN</code>、<code>/S-BIN</code>、<code>/S8-BIN</code></td><td>固件目录占位（不会覆盖你已有的固件）</td></tr>
+      <tr><td><code>/U-DISK</code></td><td>通用移动 U 盘目录</td></tr>
+      <tr><td><code>/S-CHIP</code></td><td>全量芯片档案库（ARM 等）</td></tr>
+      <tr><td><code>/WEB</code></td><td>网页端页面（<code>index.html</code> 等）</td></tr>
+      <tr><td><code>/datas</code></td><td>接线图等全屏素材（<code>*.rgb565</code>）</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <ul>
+    <li>结果页按键：<kbd>左</kbd>（<code>更新</code>）/ <kbd>右</kbd> 或 <kbd>中</kbd>（<code>退出</code>）。</li>
+    <li>解压器只接受标准 ZIP 本地文件头；目录条目必须是 STORE（官方包已处理），不要自己用奇怪的工具重打包。</li>
+    <li>更新过程中不要拔卡、不要断电；写入大包需要一些时间。</li>
+  </ul>
+
+  <h2 id="sd-structure">SD 卡目录结构</h2>
+  <pre><code>/
+├─ U-BIN/        ESP 固件（单 bin / 多 bin 包）
+├─ S-BIN/        ARM Cortex-M 固件（一固件一目录 + .meta）
+├─ S8-BIN/       STM8 固件
+├─ N51-BIN/      新唐 8051（ICP）固件
+├─ I2C-BIN/      24C EEPROM 数据
+├─ SPI-BIN/      25 系列 NOR Flash 数据
+├─ S-CHIP/       芯片档案库（.chip）
+├─ U-DISK/       通用移动 U 盘
+├─ WEB/          网页端页面（index.html、login.html）
+├─ datas/        接线图等 *.rgb565 素材
+└─ README.txt</code></pre>
+
+  <h3 id="web-page">网页页面与 SD 卡</h3>
+  <ul>
+    <li>固件不再内置主页面：浏览器访问时只读 <code>/WEB/index.html</code>；缺失时显示“未找到管理页面”。</li>
+    <li>SD 上的页面必须含 <code>SD-UI-OVERRIDE</code> 标记（官方导出的页面自带）；无标记的旧页面会被忽略，防止“固件新、页面旧”。</li>
+    <li>更新页面有两种方式：① 芯片库更新整包；② 直接把新的 <code>index.html</code> 复制到卡上。</li>
+    <li>页面与固件版本不匹配时，串口会告警但仍会使用；如遇功能异常，优先更新整包。</li>
+  </ul>
+
+  <h2 id="cleanup">空间清理（内部文件系统）</h2>
+  <p>UI 更新的资源存放在设备内部 LittleFS（约 600KB），与 SD 卡无关。若 UI 更新持续失败或提示空间不足，可清理残留文件：</p>
+  <ul>
+    <li>常见占用：历史版本的大字体文件、旧接线图、上传中断留下的 <code>.tmp</code> 半截文件。</li>
+    <li>设备提供 <code>/fsls</code>（列出文件与剩余空间）与 <code>/fsdel</code>（删除文件/空目录）两个网页接口；也可联系技术支持协助清理。</li>
+    <li><b>不要</b>删除 <code>/HZK16</code> 与 <code>/fs.ini</code> —— 它们是字体与配置的基础文件。</li>
+  </ul>
+
+  <h2 id="backup">备份与迁移</h2>
+  <ul>
+    <li>把整张 SD 卡复制到电脑即可备份固件、芯片库、网页与接线图。</li>
+    <li>设备设置（亮度、音量、翻转、WiFi、MQTT、密码）保存在设备 NVS，<b>不在 SD 卡里</b>；换卡不会丢失设置。</li>
+    <li>换新设备时：把旧卡插入新设备即可继续使用固件与芯片库；MQTT/WiFi/密码需要重新配置。</li>
+    <li>加密固件绑定原设备，换设备后无法使用 —— 需要用新设备重新上传。</li>
+  </ul>
+
+  <h2 id="daily">日常维护</h2>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>项目</th><th>建议</th></tr></thead>
+    <tbody>
+      <tr><td>SD 卡</td><td>使用正规 Class10 卡；定期备份；出现写入变慢/失败时先换卡</td></tr>
+      <tr><td>固件库</td><td>定期清理不用的固件；注意文件名与次数档案保持一致</td></tr>
+      <tr><td>芯片库</td><td>支持新芯片时用「芯片库更新」整包升级，无需重刷固件</td></tr>
+      <tr><td>网页</td><td>页面在卡上；升级固件后如页面异常，同步更新 <code>/WEB</code></td></tr>
+      <tr><td>接线</td><td>定期检查端子与杜邦线；反相脚依赖上拉，裸片务必加上拉电阻</td></tr>
+      <tr><td>电源</td><td>使用稳定的 5V 电源；避免与目标大电流负载共用</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <nav class="pager">
+    <a class="prev" href="10-mqtt.html"><small>上一章</small><b>← 10. MQTT 远程控制</b></a>
+    <a class="next" href="12-faq.html"><small>下一章</small><b>12. 常见问题 →</b></a>
+  </nav>
+
+  <footer class="site">
+    <span>刺儿头离线烧录器 · 用户使用手册</span>
+    <span>适用固件 1.12.36+</span>
+    <span>更新日期 2026-11-12</span>
+  </footer>
+
+</article>
+
+<nav class="toc" id="pageToc"></nav>
+</div>
+</main>
+</div>
+
+<script src="assets/manual.js"></script>
+</body>
+</html>

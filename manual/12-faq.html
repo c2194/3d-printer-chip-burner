@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>常见问题 · 刺儿头用户手册</title>
+<link rel="stylesheet" href="assets/manual.css">
+<script>try{var t=localStorage.getItem('manual-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body data-page="12">
+
+<header class="topbar">
+  <button class="hamb" id="hamb" aria-label="打开目录">☰</button>
+  <a class="tb-title" href="index.html">刺儿头用户手册</a>
+  <span class="tb-crumb">常见问题</span>
+  <span class="tb-spacer"></span>
+  <span class="tb-version">固件 ≥ 1.12.36</span>
+  <button class="tb-theme" id="themeBtn" title="切换主题">◐</button>
+</header>
+
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+  <div class="side-brand">
+    <span class="logo">2BZ</span>
+    <div><b>刺儿头离线烧录器</b><small>用户使用手册</small></div>
+  </div>
+  <nav class="side-nav">
+    <div class="grp">开始</div>
+    <a href="index.html"><span class="num">·</span>快速上手</a>
+    <a href="01-hardware.html"><span class="num">1</span>硬件与接线</a>
+    <a href="02-basic.html"><span class="num">2</span>按键与屏幕</a>
+    <a href="03-network.html"><span class="num">3</span>WiFi 与上传服务</a>
+    <div class="grp">日常使用</div>
+    <a href="04-web.html"><span class="num">4</span>网页端管理</a>
+    <a href="05-esp.html"><span class="num">5</span>ESP 系列烧录</a>
+    <a href="06-arm.html"><span class="num">6</span>ARM Cortex-M 烧录</a>
+    <a href="07-stm8.html"><span class="num">7</span>STM8 烧录</a>
+    <a href="08-icp-i2c-spi.html"><span class="num">8</span>ICP / I2C / SPI</a>
+    <div class="grp">进阶</div>
+    <a href="09-debug.html"><span class="num">9</span>无线调试与串口</a>
+    <a href="10-mqtt.html"><span class="num">10</span>MQTT 远程控制</a>
+    <div class="grp">维护</div>
+    <a href="11-update.html"><span class="num">11</span>升级与维护</a>
+    <a class="on" href="12-faq.html"><span class="num">12</span>常见问题</a>
+  </nav>
+  <div class="side-foot">
+    适用固件 1.12.36 及以上<br>
+    文档更新：2026-11-12
+  </div>
+</aside>
+
+<main class="main">
+<div class="wrap">
+<article>
+
+  <h1>12. 常见问题</h1>
+  <p class="subtitle">按“屏幕 / 网页 / 烧录 / 网络服务 / 升级”分类的排查清单。</p>
+
+  <h2 id="screen">屏幕与按键</h2>
+
+  <h3 id="q-blank">开机黑屏 / 白屏</h3>
+  <ul>
+    <li>确认 USB 供电稳定（换线、换口）。</li>
+    <li>屏幕亮度可能被调到最低：进入设置调高亮度（如果还能看到微弱画面）。</li>
+    <li>若完全无显示且蜂鸣器也不响，可能是硬件故障，请联系技术支持。</li>
+  </ul>
+
+  <h3 id="q-keys">按键不灵 / 要按很多次</h3>
+  <ul>
+    <li>按键是“按下沿”触发，按住不放不会连续触发；需要松开再按。</li>
+    <li>烧录、探测、OTA 等阻塞流程期间按键不响应，属正常；等流程结束再操作。</li>
+    <li>屏幕滚动动画进行中按键响应会变慢，等动画结束。</li>
+  </ul>
+
+  <h3 id="q-flip">屏幕方向反了 / 左右键相反</h3>
+  <p>设置 → 屏幕翻转 → 开。屏幕旋转 180° 且左右键会自动互换，保持按键与提示一致。设置立即保存。</p>
+
+  <h3 id="q-close">能关机吗？</h3>
+  <p>不支持软件关机。功能页「关闭」只提供重启；长期不用请拔掉 USB 供电。</p>
+
+  <h2 id="web">网页与 WiFi</h2>
+
+  <h3 id="q-no-ip">上传服务页一直“正在连接wifi”</h3>
+  <ul>
+    <li>确认配置的是 2.4GHz WiFi（ESP32 不支持 5GHz）。</li>
+    <li>密码错误或路由器拒绝；重新配网。</li>
+    <li>信号弱：靠近路由器；单次连接等待约 15 秒，超时后可重进页面重试。</li>
+    <li>公司/酒店网络需要网页认证或 MAC 白名单，设备无法完成；改用普通路由器。</li>
+  </ul>
+
+  <h3 id="q-web-open">浏览器打不开设备网页</h3>
+  <ul>
+    <li>确认设备停留在「上传服务」页（离开该页后网页服务可能被其它功能暂停）。</li>
+    <li>IP 是否正确：以屏幕显示为准；路由器后台也可按 MAC 查找。</li>
+    <li>电脑与设备是否同一网段；是否开启了 AP 隔离/访客网络。</li>
+    <li>先用 <code>ping &lt;IP&gt;</code> 确认能通，再试浏览器；必要时换浏览器/关闭代理。</li>
+    <li>如果提示“未找到管理页面”，说明 SD 卡上没有 <code>/WEB/index.html</code>，见下一问。</li>
+  </ul>
+
+  <h3 id="q-nopage">网页提示“未找到管理页面”</h3>
+  <p>从 1.12.x 起网页只从 SD 卡读取。请：① 确认卡已插好；② 卡上有 <code>WEB/index.html</code>；③ 用「芯片库更新」下载 SD 整包，或把 <code>sd_card_out/WEB/index.html</code> 复制到卡的 <code>WEB</code> 目录。</p>
+
+  <h3 id="q-oldpage">网页还是旧版 / 样式错乱</h3>
+  <ul>
+    <li>页面来自 SD 卡，不是固件自带；更新 <code>/WEB</code> 后刷新浏览器（Ctrl+F5）。</li>
+    <li>没有 <code>SD-UI-OVERRIDE</code> 标记的页面会被忽略；请使用官方导出的页面。</li>
+    <li>页面与固件版本不一致时功能可能异常，优先更新整包。</li>
+  </ul>
+
+  <h3 id="q-slow">上传很慢 / 经常中断</h3>
+  <ul>
+    <li>主要瓶颈是 SD 卡写入速度；换 Class10 正规卡，避免劣质/扩容卡。</li>
+    <li>上传采用 256KB 分块，单块失败会自动退避重试，不需要从头开始；耐心等待。</li>
+    <li>WiFi 信号弱或干扰大时也会变慢；靠近路由器、避开拥挤信道。</li>
+    <li>上传期间不要操作设备屏幕进入其它功能。</li>
+  </ul>
+
+  <h3 id="q-pwd">忘记网页密码</h3>
+  <p>密码以 SHA-256 保存，无法找回。连续错 3 次会锁定到重新上电。忘记密码只能通过重新烧录固件或恢复配置解决 —— 建议把密码记在安全的地方。</p>
+
+  <h2 id="flash">烧录失败</h2>
+
+  <h3 id="q-timeout">提示“超时”</h3>
+  <ul>
+    <li>ESP：TX/RX 未交叉、EN/IO0 未接、目标未供电、目标 USB 串口占用。</li>
+    <li>STM32：SWDIO/SWCLK 接反、未共地、目标未上电；接 NRST 后重试。</li>
+    <li>STM8/ICP/I2C/SPI：对应信号线、复位线、上拉电阻、供电地。</li>
+  </ul>
+
+  <h3 id="q-fwerr">提示“固件错误”</h3>
+  <ul>
+    <li>文件没有档案（直接从电脑拷进卡里，没经过网页上传）→ 通过网页重新上传。</li>
+    <li>文件被替换/损坏，SHA-256 不符 → 重新上传。</li>
+    <li>改名或复制包目录会导致档案对不上 → 保持上传时的名称。</li>
+  </ul>
+
+  <h3 id="q-count">提示“次数已用完”</h3>
+  <p>该固件设置了下载次数上限且已用尽。重新上传固件并设置新的次数；旧档案不会因为删文件而自动恢复。</p>
+
+  <h3 id="q-lock">提示“解锁失败(保护?)” / “已锁定”</h3>
+  <p>目标芯片已开启读保护。STM8 可在上传时勾选「解除读保护」；ICP 勾选「解除锁定」；STM32 勾选「解除读保护」。解除通常意味着<b>整片擦除</b>，请确认目标可以清空。</p>
+
+  <h3 id="q-chip">提示“暂不支持烧录” / “无芯片档案”</h3>
+  <ul>
+    <li>ARM：上传时没选具体芯片档案，且该型号没有内置算法 → 重新上传并选择正确的 <code>.chip</code>。</li>
+    <li>芯片不在库中：更新芯片库，或按 DFP 转档流程扩展（见 <code>doc/supported-vendors.md</code>）。</li>
+  </ul>
+
+  <h3 id="q-verify">写入成功但校验失败</h3>
+  <ul>
+    <li>目标供电不稳、线太长、接触不良。</li>
+    <li>SPI Flash：起始地址未 4KB 对齐、擦除范围不足、芯片被块保护。</li>
+    <li>STM8：系列选错（S/L）、SWIM 受干扰。</li>
+    <li>I2C：上拉不足、片选错误、型号选错。</li>
+  </ul>
+
+  <h3 id="q-target-run">烧录成功但目标不运行</h3>
+  <ul>
+    <li>确认固件本身能正常运行（先用官方工具烧一片验证）。</li>
+    <li>检查启动地址/选项字节（BOOT 配置、复位向量、看门狗）。</li>
+    <li>ARM：确认起始地址与链接地址一致；必要时勾选“烧完复位运行”（默认行为）。</li>
+    <li>ESP：确认多 bin 包的地址与分区表匹配；整机镜像要从 0x0 写。</li>
+  </ul>
+
+  <h2 id="service">MQTT / 无线调试 / 无线串口</h2>
+
+  <h3 id="q-mqtt">MQTT 一直连不上</h3>
+  <ul>
+    <li>确认设备停留在「MQTT控制」页（离开即断开）。</li>
+    <li>检查网页设置里的服务器地址、端口、用户名、密码。</li>
+    <li>电脑防火墙是否放行 1883；设备与 broker 是否同网段。</li>
+    <li>不要在公网直接暴露明文 1883；跨网段用 VPN。</li>
+  </ul>
+
+  <h3 id="q-mqtt-sub">设备在线但收不到命令</h3>
+  <ul>
+    <li>发布主题必须是 <code>pgm/c/&lt;设备ID&gt;</code>（9 位、区分大小写），不要发到 <code>pgm/s</code>。</li>
+    <li>消息必须是单行 JSON 且含 <code>"C"</code>；字符串值不要含转义引号。</li>
+    <li>检查 broker ACL 是否允许设备订阅自己的主题。</li>
+    <li>用 <code>mosquitto_sub -t 'pgm/s' -v</code> 观察设备是否发 HI。</li>
+  </ul>
+
+  <h3 id="q-dap">OpenOCD 连不上设备</h3>
+  <ul>
+    <li>确认设备在「SWD无线调试」页，屏幕显示 IP 与 4441。</li>
+    <li>OpenOCD 必须是支持 <code>cmsis-dap backend tcp</code> 的版本（2025-08 之后）；xPack 0.12.0-7 不支持。</li>
+    <li>配置里 host 改成设备实际 IP；端口 4441。</li>
+    <li>电脑与设备同网段；防火墙允许出站连接。</li>
+  </ul>
+
+  <h3 id="q-dap-slow">无线调试速度很慢</h3>
+  <p>瓶颈是 WiFi 往返延迟，不是 SWCLK。提高 <code>adapter speed</code> 不会显著改善；大固件请改用有线调试器。可加大 <code>min_timeout</code> 与 GDB <code>remotetimeout</code> 提升稳定性。</p>
+
+  <h3 id="q-ws">无线串口没有数据</h3>
+  <ul>
+    <li>TX/RX 必须交叉（工具 D3 TX → 目标 RX，工具 D2 RX ← 目标 TX）。</li>
+    <li>客户端必须是 RFC2217（<code>rfc2217://IP:9999</code>），不是普通 TCP。</li>
+    <li>波特率需匹配；设备默认 115200，可由客户端协商修改。</li>
+    <li>无线调试与无线串口不能同时开启（共用 D2/D3）。</li>
+  </ul>
+
+  <h2 id="update">升级与恢复</h2>
+
+  <h3 id="q-ota-fail">版本更新失败</h3>
+  <ul>
+    <li>检查 WiFi 与服务器可达性；下载地址必须是 <code>http://</code>。</li>
+    <li>失败页会保留原因；按键重试。设备会自动重试 3 次。</li>
+    <li>若提示内存不足：断开 MQTT、退出网页服务后重试。</li>
+    <li>升级时不要断电；失败一般不影响当前分区，重试即可。</li>
+  </ul>
+
+  <h3 id="q-ui-full">UI 更新总是失败</h3>
+  <p>设备内部文件系统约 600KB，可能被历史资源或上传残留占满。用 <code>/fsls</code> 查看剩余空间与文件清单，删除残留的 <code>.tmp</code> 与大文件（保留 <code>/HZK16</code>、<code>/fs.ini</code>），或联系技术支持清理。</p>
+
+  <h3 id="q-brick">设备无法启动</h3>
+  <ol>
+    <li>先换 USB 线/电源，排除供电问题。</li>
+    <li>拔掉 SD 卡再上电：卡上页面/配置损坏不会阻止启动，但可帮助定位。</li>
+    <li>仍然无反应：需要通过 USB 重新烧录固件（app 镜像，非整片合并镜像）。建议联系技术支持操作，避免写错分区。</li>
+  </ol>
+
+  <h3 id="q-reset">如何恢复出厂 / 清除设置？</h3>
+  <ul>
+    <li>没有“一键恢复出厂”按钮。可逐项改回：亮度、音量、屏幕翻转、WiFi、MQTT、网页密码。</li>
+    <li>网页密码忘记时可重新烧录固件恢复默认（会保留 SD 卡上的固件）。</li>
+    <li>换卡不会清除设备设置（设置存在设备 NVS）。</li>
+  </ul>
+
+  <h2 id="errors">错误信息速查</h2>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>提示</th><th>含义 / 处理</th></tr></thead>
+    <tbody>
+      <tr><td>固件错误</td><td>档案缺失或 SHA-256 不符 → 通过网页重新上传</td></tr>
+      <tr><td>次数已用完</td><td>授权次数用尽 → 重新上传并设置次数</td></tr>
+      <tr><td>设备忙</td><td>已有任务在跑 → 等终态或 <code>status</code> 显示空闲</td></tr>
+      <tr><td>连接失败 / SWD连接失败</td><td>接线、供电、目标关闭 SWD → 接 NRST 重试</td></tr>
+      <tr><td>未检测到目标 / 芯片</td><td>接线、供电、上拉电阻；ICP 可能已 LOCK</td></tr>
+      <tr><td>解锁失败(保护?)</td><td>STM8 已开 ROP → 勾选解除读保护（整片擦除）</td></tr>
+      <tr><td>无芯片档案 / 芯片不符</td><td>上传时选具体芯片档案；防错刷拦截</td></tr>
+      <tr><td>读保护失败 / 选项字节失败 / 写保护失败</td><td>该型号选项字节支持不完整或目标异常 → 复核芯片/换片</td></tr>
+      <tr><td>校验失败 N 字节</td><td>接触不良、供电不稳、擦除范围不足</td></tr>
+      <tr><td>超芯片容量 / 型号未知</td><td>I2C/SPI/STM8：文件超出容量或 <code>.meta</code> 型号无效</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="note tip">
+    <span class="nt">还没有解决？</span>
+    记录以下信息再联系技术支持，可以极大加快定位：<b>固件版本</b>（设置或串口日志）、<b>目标芯片型号</b>、<b>完整错误提示</b>、<b>接线照片</b>、<b>USB 串口日志</b>（115200 8N1，含 <code>[烧录]</code> / <code>[ARM]</code> / <code>[S8]</code> / <code>[N51]</code> / <code>[MQTT]</code> 前缀）。
+  </div>
+
+  <nav class="pager">
+    <a class="prev" href="11-update.html"><small>上一章</small><b>← 11. 升级与维护</b></a>
+    <a class="next" href="index.html"><small>回到</small><b>手册首页 →</b></a>
+  </nav>
+
+  <footer class="site">
+    <span>刺儿头离线烧录器 · 用户使用手册</span>
+    <span>适用固件 1.12.36+</span>
+    <span>更新日期 2026-11-12</span>
+  </footer>
+
+</article>
+
+<nav class="toc" id="pageToc"></nav>
+</div>
+</main>
+</div>
+
+<script src="assets/manual.js"></script>
+</body>
+</html>

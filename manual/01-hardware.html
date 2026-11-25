@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>硬件与接线 · 刺儿头用户手册</title>
+<link rel="stylesheet" href="assets/manual.css">
+<script>try{var t=localStorage.getItem('manual-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body data-page="01">
+
+<header class="topbar">
+  <button class="hamb" id="hamb" aria-label="打开目录">☰</button>
+  <a class="tb-title" href="index.html">刺儿头用户手册</a>
+  <span class="tb-crumb">硬件与接线</span>
+  <span class="tb-spacer"></span>
+  <span class="tb-version">固件 ≥ 1.12.36</span>
+  <button class="tb-theme" id="themeBtn" title="切换主题">◐</button>
+</header>
+
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+  <div class="side-brand">
+    <span class="logo">2BZ</span>
+    <div><b>刺儿头离线烧录器</b><small>用户使用手册</small></div>
+  </div>
+  <nav class="side-nav">
+    <div class="grp">开始</div>
+    <a href="index.html"><span class="num">·</span>快速上手</a>
+    <a class="on" href="01-hardware.html"><span class="num">1</span>硬件与接线</a>
+    <a href="02-basic.html"><span class="num">2</span>按键与屏幕</a>
+    <a href="03-network.html"><span class="num">3</span>WiFi 与上传服务</a>
+    <div class="grp">日常使用</div>
+    <a href="04-web.html"><span class="num">4</span>网页端管理</a>
+    <a href="05-esp.html"><span class="num">5</span>ESP 系列烧录</a>
+    <a href="06-arm.html"><span class="num">6</span>ARM Cortex-M 烧录</a>
+    <a href="07-stm8.html"><span class="num">7</span>STM8 烧录</a>
+    <a href="08-icp-i2c-spi.html"><span class="num">8</span>ICP / I2C / SPI</a>
+    <div class="grp">进阶</div>
+    <a href="09-debug.html"><span class="num">9</span>无线调试与串口</a>
+    <a href="10-mqtt.html"><span class="num">10</span>MQTT 远程控制</a>
+    <div class="grp">维护</div>
+    <a href="11-update.html"><span class="num">11</span>升级与维护</a>
+    <a href="12-faq.html"><span class="num">12</span>常见问题</a>
+  </nav>
+  <div class="side-foot">
+    适用固件 1.12.36 及以上<br>
+    文档更新：2026-11-12
+  </div>
+</aside>
+
+<main class="main">
+<div class="wrap">
+<article>
+
+  <h1>1. 硬件与接线</h1>
+  <p class="subtitle">面板构成、按键、SD 卡，以及 6 类目标芯片的接线方式。</p>
+
+  <h2 id="panel">面板构成</h2>
+  <figure class="figure device-figure">
+    <img src="assets/按键位.png" alt="离线烧录器正面视图：1 左键、2 中键、3 右键、4 屏幕；侧面 5 供电、6 接线；底部 7 内存卡">
+    <figcaption>正面视图（图 1）：<b>1 左键</b>（左眼）、<b>2 中键</b>（鼻子）、<b>3 右键</b>（右眼）、<b>4 屏幕</b>；侧面 5 供电、6 接线，底部 7 内存卡。</figcaption>
+  </figure>
+  <div class="key-legend">
+    <div class="ki"><img src="assets/key-left.svg" alt=""><span><b>左键</b><small>左眼位置 · 屏幕 <code>&lt;</code></small></span></div>
+    <div class="ki"><img src="assets/key-right.svg" alt=""><span><b>右键</b><small>右眼位置 · 屏幕 <code>&gt;</code></small></span></div>
+    <div class="ki"><img src="assets/key-center.svg" alt=""><span><b>中键</b><small>鼻子位置 · 屏幕 <code>^</code>（确认）</small></span></div>
+  </div>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>部件</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>显示屏</td><td>160×80 彩色 TFT（横屏），显示菜单、固件列表、烧录进度与结果。</td></tr>
+      <tr><td class="nowrap"><kbd>左</kbd> / <kbd>右</kbd></td><td><b>左眼 / 右眼</b>位置的两个按键：屏幕提示中的 <code>&lt;</code> / <code>&gt;</code>，切换选项、增减数值。内部上拉，按下为低。</td></tr>
+      <tr><td><kbd>中</kbd></td><td><b>鼻子</b>位置的按键：屏幕提示中的 <code>^</code>，确认、进入、开始烧录；部分页面兼作返回。</td></tr>
+      <tr><td>蜂鸣器</td><td>无源蜂鸣器（PWM 驱动）：开机音、烧录成功/失败提示音。</td></tr>
+      <tr><td>SD 卡座</td><td>SPI 模式，存固件、芯片库、网页与接线图。</td></tr>
+      <tr><td>6 针目标端子</td><td>烧录/调试目标的复用接口，见下方引脚定义。</td></tr>
+      <tr><td>USB 口</td><td>供电 + 串口日志（115200 8N1）。</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="note info">
+    <span class="nt">屏幕方向</span>
+    默认横屏。若安装方向相反，可在 <span class="badge">设置</span> → <span class="badge">屏幕翻转</span> 开启 180° 翻转，左右键会同步互换，保持“按键与屏幕提示一致”。
+  </div>
+
+  <h2 id="header">目标端子定义</h2>
+  <p>6 针端子是本机与目标芯片之间唯一的信号接口，<b>同一时间只能用于一种烧录/调试功能</b>。针号自左向右为 1→6：</p>
+  <figure class="figure device-figure">
+    <img src="assets/端子定义.png" alt="接线端子定义：底部 6 针，1 3V3、2 D2、3 D3、4 GND、5 D5、6 D6">
+    <figcaption>接线端子定义（图 2）：1 3V3、2 D2、3 D3、4 GND、5 D5、6 D6；D2 / D3 / D5 / D6 为 IO 信号脚。</figcaption>
+  </figure>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>针号</th><th>名称</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>3V3</td><td>3.3V 电源</td></tr>
+      <tr><td>2</td><td>D2</td><td>IO / 信号</td></tr>
+      <tr><td>3</td><td>D3</td><td>IO / 信号</td></tr>
+      <tr><td>4</td><td>GND</td><td>地</td></tr>
+      <tr><td>5</td><td>D5</td><td>IO / 信号</td></tr>
+      <tr><td>6</td><td>D6</td><td>IO / 信号</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="note warn">
+    <span class="nt">反相驱动脚（按模式区分）</span>
+    在 SWD / STM8 / ICP / I2C / SPI 模式中，D5（以及 SPI 的 D6）由 S8050 反相驱动：<b>目标侧必须有上拉</b>才能回到高电平。W25Q 等模块通常自带；裸片请在 CS、MOSI、nRESET 等线上各加 10kΩ 上拉到 3V3。<br>
+    ESP 模式下 EN / IO0 按普通电平接法，请以第 5 章的接线表为准。
+  </div>
+
+  <h2 id="wiring">各类目标接线</h2>
+
+  <h3 id="wire-esp">ESP 系列（UART 下载）</h3>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>本机</th><th>目标</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>端子 2（D2，TX）</td><td>RX0 / GPIO3</td><td>本机发送 → 目标接收</td></tr>
+      <tr><td>端子 3（D3，RX）</td><td>TX0 / GPIO1</td><td>本机接收 ← 目标发送</td></tr>
+      <tr><td>端子 5（D5，EN）</td><td>EN / CHIP_PU</td><td>复位控制</td></tr>
+      <tr><td>端子 6（D6，IO0）</td><td>IO0 / GPIO0</td><td>下载模式控制</td></tr>
+      <tr><td>端子 1 / 4</td><td>3V3 / GND</td><td>供电与共地</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>ESP8266/8285 与 ESP32 全系使用同一组接线。目标板自带 USB 时，请避免其 USB 串口芯片同时驱动 TX/RX；必要时先断开目标板的 USB。</p>
+
+  <h3 id="wire-arm">ARM Cortex-M（SWD）</h3>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>本机</th><th>目标</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>端子 3（D3，SWCLK）</td><td>SWCLK</td><td>时钟</td></tr>
+      <tr><td>端子 2（D2，SWDIO）</td><td>SWDIO</td><td>双向数据（开漏 + 上拉）</td></tr>
+      <tr><td>端子 5（D5，NRST）</td><td>NRST（可选）</td><td>硬复位；热连时可只接 CLK/DIO</td></tr>
+      <tr><td>端子 1 / 4</td><td>3V3 / GND</td><td>供电与共地</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note tip">
+    <span class="nt">转接线约定</span>
+    工具 26 → 目标 SWCLK；工具 25 → 目标 SWDIO。部分目标板丝印把 SWDIO 写作 DIO、SWCLK 写作 CLK，按名称对应即可。
+  </div>
+
+  <h3 id="wire-stm8">STM8（SWIM）</h3>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>本机</th><th>目标</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>端子 2（D2，SWIM）</td><td>SWIM</td><td>单线双向，开漏 + 上拉</td></tr>
+      <tr><td>端子 5（D5，NRST）</td><td>NRST</td><td>复位控制（经反相）</td></tr>
+      <tr><td>端子 1 / 4</td><td>3V3 / GND</td><td>供电与共地</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3 id="wire-icp">新唐 8051（ICP）</h3>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>本机</th><th>目标</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>端子 2（D2，ICPDA）</td><td>ICE_DAT / P1.6 等</td><td>数据（双向）</td></tr>
+      <tr><td>端子 3（D3，ICPCK）</td><td>ICE_CLK / P0.2 等</td><td>时钟</td></tr>
+      <tr><td>端子 5（D5，nRESET）</td><td>nRESET / P2.0</td><td>复位（经反相）</td></tr>
+      <tr><td>端子 1 / 4</td><td>3V3 / GND</td><td>供电与共地</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>建议 ICE_DAT / ICE_CLK 各加 100kΩ 上拉；nRESET 建议 10kΩ 上拉（若板上有 10µF 复位电容，释放会变慢，但通常仍可工作）。具体引脚位置随封装不同，以芯片数据手册为准。</p>
+
+  <h3 id="wire-i2c">I2C EEPROM（24C 系列）</h3>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>本机</th><th>目标</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>端子 2（D2，SDA）</td><td>SDA</td><td>双向，需 4.7kΩ 上拉到 3V3</td></tr>
+      <tr><td>端子 3（D3，SCL）</td><td>SCL</td><td>需 4.7kΩ 上拉到 3V3</td></tr>
+      <tr><td>端子 5（D5，WP）</td><td>WP（可选）</td><td>经反相；不接时按模块默认处理</td></tr>
+      <tr><td>端子 1 / 4</td><td>3V3 / GND</td><td>供电与共地</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>片选 A2..A0 由设备扫描 0..7 自动发现。EEPROM 型号/容量无法从总线读出，烧录时使用固件 <code>.meta</code> 中指定的型号。</p>
+
+  <h3 id="wire-spi">SPI NOR Flash（25 系列）</h3>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>本机</th><th>目标</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>端子 2（D2，MISO）</td><td>DO / MISO</td><td>直通输入</td></tr>
+      <tr><td>端子 3（D3，SCK）</td><td>CLK</td><td>推挽输出</td></tr>
+      <tr><td>端子 6（D6，MOSI）</td><td>DI / MOSI</td><td>经反相输出</td></tr>
+      <tr><td>端子 5（D5，CS）</td><td>/CS</td><td>经反相输出</td></tr>
+      <tr><td>端子 1 / 4</td><td>3V3 / GND</td><td>供电与共地</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note warn">
+    <span class="nt">裸片必读</span>
+    <code>/WP</code> 与 <code>/HOLD</code> 请接 3V3。裸片请在 DI、/CS 上各加 10kΩ 上拉（反相脚依赖上拉回到高电平），否则识别或烧录会随机失败。
+  </div>
+
+  <h2 id="linkmenu">设备内的接线图</h2>
+  <p>功能页选中 <span class="badge">接线图</span> 后按 <kbd>中</kbd>，可全屏查看 4 张接线图：ESP、ARM、STM8、WiFi 串口。接线图存放在 SD 卡 <code>/datas/*.rgb565</code>，随 SD 整包更新，不占用固件空间。</p>
+
+  <h2 id="sd">SD 卡</h2>
+  <ul>
+    <li>文件系统：<b>FAT32</b>；建议使用 Class10 及以上的正规卡，劣质卡会显著拖慢网页上传并偶发写入失败。</li>
+    <li>接口：SPI 模式，时钟 20MHz（此板实测上限；40MHz 读数据会错位）。</li>
+    <li>建议容量 8GB～32GB 即可；固件与网页合计通常只有几 MB 到几十 MB。</li>
+    <li>首次使用建议按第 11 章的结构建好 <code>/U-BIN</code>、<code>/S-BIN</code>、<code>/S8-BIN</code>、<code>/WEB</code> 等目录；缺目录时设备会自动创建部分目录，但网页页面需要手动放好。</li>
+  </ul>
+  <div class="note danger">
+    <span class="nt">烧录过程中</span>
+    不要插拔 SD 卡、不要断电。写卡失败会导致固件不完整，轻则烧录失败，重则目标无法启动。
+  </div>
+
+  <h2 id="power">供电</h2>
+  <ul>
+    <li>通过 USB 供电；WiFi 发射瞬间电流会明显上升，建议使用能稳定提供 5V/1A 以上的 USB 口或适配器，避免使用劣质长线。</li>
+    <li>目标板电流较大（带屏幕、电机、外设）时，请<b>目标板自供电</b>，只连接 GND、信号线；否则可能因电压跌落导致烧录中断或设备重启。</li>
+    <li>本机端子的 3V3 只适合给小功率目标板（如裸芯片、最小系统）供电，不要给大电流负载供电。</li>
+  </ul>
+
+  <div class="note info">
+    <span class="nt">端子复用提醒</span>
+    D2/D3/D5/D6 在 ESP 烧录、SWD、SWIM、ICP、I2C、SPI 之间复用。设备同一时刻只运行一种烧录/调试任务；无线串口与无线调试也共用 D2/D3，<b>不能同时使用</b>。
+  </div>
+
+  <h2 id="extension">功能扩展</h2>
+  <p>本机不提供内部引脚或改线扩展能力。需要与上位机、MES、机械臂、3D 打印机等产线系统联动时，请通过 <b>MQTT 远程控制</b> 完成：查询状态、探测目标芯片、指定固件名下发烧录任务、接收进度与结果。</p>
+  <p>MQTT 命令、主题与 Python 示例见 <a href="10-mqtt.html">第 10 章</a>。</p>
+
+  <nav class="pager">
+    <a class="prev" href="index.html"><small>上一章</small><b>← 快速上手</b></a>
+    <a class="next" href="02-basic.html"><small>下一章</small><b>2. 按键与屏幕 →</b></a>
+  </nav>
+
+  <footer class="site">
+    <span>刺儿头离线烧录器 · 用户使用手册</span>
+    <span>适用固件 1.12.36+</span>
+    <span>更新日期 2026-11-12</span>
+  </footer>
+
+</article>
+
+<nav class="toc" id="pageToc"></nav>
+</div>
+</main>
+</div>
+
+<script src="assets/manual.js"></script>
+</body>
+</html>

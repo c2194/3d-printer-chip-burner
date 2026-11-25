@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>无线调试与串口 · 刺儿头用户手册</title>
+<link rel="stylesheet" href="assets/manual.css">
+<script>try{var t=localStorage.getItem('manual-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body data-page="09">
+
+<header class="topbar">
+  <button class="hamb" id="hamb" aria-label="打开目录">☰</button>
+  <a class="tb-title" href="index.html">刺儿头用户手册</a>
+  <span class="tb-crumb">无线调试与串口</span>
+  <span class="tb-spacer"></span>
+  <span class="tb-version">固件 ≥ 1.12.36</span>
+  <button class="tb-theme" id="themeBtn" title="切换主题">◐</button>
+</header>
+
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+  <div class="side-brand">
+    <span class="logo">2BZ</span>
+    <div><b>刺儿头离线烧录器</b><small>用户使用手册</small></div>
+  </div>
+  <nav class="side-nav">
+    <div class="grp">开始</div>
+    <a href="index.html"><span class="num">·</span>快速上手</a>
+    <a href="01-hardware.html"><span class="num">1</span>硬件与接线</a>
+    <a href="02-basic.html"><span class="num">2</span>按键与屏幕</a>
+    <a href="03-network.html"><span class="num">3</span>WiFi 与上传服务</a>
+    <div class="grp">日常使用</div>
+    <a href="04-web.html"><span class="num">4</span>网页端管理</a>
+    <a href="05-esp.html"><span class="num">5</span>ESP 系列烧录</a>
+    <a href="06-arm.html"><span class="num">6</span>ARM Cortex-M 烧录</a>
+    <a href="07-stm8.html"><span class="num">7</span>STM8 烧录</a>
+    <a href="08-icp-i2c-spi.html"><span class="num">8</span>ICP / I2C / SPI</a>
+    <div class="grp">进阶</div>
+    <a class="on" href="09-debug.html"><span class="num">9</span>无线调试与串口</a>
+    <a href="10-mqtt.html"><span class="num">10</span>MQTT 远程控制</a>
+    <div class="grp">维护</div>
+    <a href="11-update.html"><span class="num">11</span>升级与维护</a>
+    <a href="12-faq.html"><span class="num">12</span>常见问题</a>
+  </nav>
+  <div class="side-foot">
+    适用固件 1.12.36 及以上<br>
+    文档更新：2026-11-12
+  </div>
+</aside>
+
+<main class="main">
+<div class="wrap">
+<article>
+
+  <h1>9. 无线调试与串口</h1>
+  <p class="subtitle">把设备当作无线 CMSIS-DAP 探针或无线串口服务器，用 OpenOCD / GDB / 串口工具远程连接。</p>
+
+  <div class="note info">
+    <span class="nt">两者共用引脚</span>
+    无线调试与无线串口都使用 D2 / D3（外加 D5 复位），<b>不能同时开启</b>。退出一个页面后再进入另一个。
+  </div>
+
+  <h2 id="dap">SWD 无线调试（CMSIS-DAP over TCP）</h2>
+  <p>把本机变成无线 CMSIS-DAP 探针：PC 上的 OpenOCD 通过 TCP 连接设备，设备在 SWD 侧驱动目标芯片。</p>
+
+  <h3 id="dap-steps">使用步骤</h3>
+  <ol class="steps">
+    <li><b>接线</b>工具 D3 → 目标 SWCLK，D2 → 目标 SWDIO，D5 → NRST（可选），并接 3V3/GND。</li>
+    <li><b>进入页面</b>功能页选中 <span class="badge">SWD无线调试</span> 按 <kbd>中</kbd>。设备自动连接 WiFi，就绪后屏幕显示 IP 与端口 <code>4441</code>。</li>
+    <li><b>启动 OpenOCD</b>在 PC 上使用带 TCP 后端的 OpenOCD（2025-08 及以后的上游构建）：</li>
+  </ol>
+
+  <pre><code># cmsis-dap-tcp.cfg
+adapter driver cmsis-dap
+cmsis-dap backend tcp
+cmsis-dap tcp host 192.168.31.52   # 改成设备屏幕上的 IP
+cmsis-dap tcp port 4441
+
+transport select swd
+adapter speed 1000
+reset_config none</code></pre>
+
+  <pre><code># 启动（示例：STM32F1）
+openocd -f cmsis-dap-tcp.cfg -f target/stm32f1x.cfg
+
+# 另开终端连 GDB
+arm-none-eabi-gdb your.elf
+(gdb) target extended-remote :3333</code></pre>
+
+  <ul>
+    <li>连接成功后 OpenOCD 日志会出现 <code>CMSIS-DAP: Connecting to ... using TCP backend</code>、SWD DPIDR、breakpoints 数量等信息。</li>
+    <li>设备端串口也会打印连接/断开日志，屏幕上保持就绪页。</li>
+    <li>任意键退出页面 = 停止监听并断开。</li>
+    <li>WiFi 断线会自动停服；重连成功后服务自动重建。</li>
+  </ul>
+
+  <h3 id="dap-perf">实测性能与调优</h3>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>操作</th><th>速度（128KB 全片，F103C8T6）</th></tr></thead>
+    <tbody>
+      <tr><td>dump_image（读）</td><td>约 18.9 秒（6.8 KiB/s）</td></tr>
+      <tr><td>flash write_image erase（写）</td><td>约 26.6 秒（≈4.8 KiB/s）</td></tr>
+      <tr><td>verify_image（读校验）</td><td>约 2.4 秒（≈54 KiB/s）</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <ul>
+    <li>把 <code>adapter speed</code> 从 1MHz 提到 8MHz，吞吐几乎不变 —— 瓶颈是 WiFi 往返延迟，不是 SWCLK。传输大固件请有心理预期，或改用有线调试器。</li>
+    <li><code>adapter speed</code> 必须放在 <code>transport select</code> / init 之后才生效。</li>
+    <li>慢网络/丢包时可加大最短超时：<code>cmsis-dap tcp min_timeout 300</code>。</li>
+    <li>GDB 侧建议 <code>set remotetimeout 10</code>，避免 WiFi 抖动导致断连。</li>
+    <li>OpenOCD 的 tcl 端口 6666 若被其它进程占用，可加 <code>-c "tcl_port disabled"</code>。</li>
+  </ul>
+
+  <div class="note warn">
+    <span class="nt">OpenOCD 版本要求</span>
+    xPack 的 0.12.0-7 基于旧 tag，<b>没有 TCP 后端</b>；需要上游 master 的连续构建（2025-08 之后）。可用
+    <code>openocd -c "cmsis-dap backend foo"</code> 验证：报 “invalid argument foo” 说明 backend 命令存在。
+  </div>
+
+  <h2 id="wserial">无线串口（RFC2217）</h2>
+  <p>把本机变成无线串口服务器：PC 通过 RFC2217 协议连接 <code>9999</code> 端口，读写目标串口。</p>
+
+  <h3 id="ws-wiring">接线</h3>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>本机</th><th>目标</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>端子 3（D3，TX）</td><td>RX</td><td>本机发送 → 目标接收</td></tr>
+      <tr><td>端子 2（D2，RX）</td><td>TX</td><td>本机接收 ← 目标发送</td></tr>
+      <tr><td>端子 1 / 4</td><td>3V3 / GND</td><td>供电与共地</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>本版本未引出 DTR/RTS 到目标的 RESET/BOOT 脚，因此不能自动复位或进入下载模式；需要时手动操作目标。</p>
+
+  <h3 id="ws-use">使用步骤</h3>
+  <ol class="steps">
+    <li>功能页选中 <span class="badge">无线串口</span> 按 <kbd>中</kbd>；设备自动连接 WiFi，屏幕显示 IP 与端口 <code>9999</code>。</li>
+    <li>PC 端用支持 RFC2217 的工具连接 <code>rfc2217://&lt;设备IP&gt;:9999</code>。例如 Python pyserial：</li>
+  </ol>
+
+  <pre><code>import serial
+
+ser = serial.serial_for_url("rfc2217://192.168.31.52:9999", baudrate=115200, timeout=1)
+ser.write(b"hello\n")
+print(ser.readline())</code></pre>
+
+  <pre><code># ESP-IDF 也可直接用 RFC2217 监视
+idf.py monitor --port rfc2217://192.168.31.52:9999</code></pre>
+
+  <ul>
+    <li>默认波特率 115200，PC 可通过 RFC2217 协商修改；屏幕会显示当前波特率。</li>
+    <li>客户端连接后屏幕显示“PC已连接”；断开后回到等待状态。</li>
+    <li>任意键退出页面，串口服务随之停止。</li>
+  </ul>
+
+  <div class="note tip">
+    <span class="nt">适用场景</span>
+    目标板装在设备内部/高处、不方便拉 USB 线时，用无线串口看日志最方便。传输实时性受 WiFi 影响，不适合对时序敏感的协议调试。
+  </div>
+
+  <h2 id="trouble">连接不上怎么办</h2>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>现象</th><th>排查</th></tr></thead>
+    <tbody>
+      <tr><td>OpenOCD 报连接失败</td><td>确认设备停留在「SWD无线调试」页；IP/端口正确；OpenOCD 版本支持 TCP 后端；电脑与设备同网段</td></tr>
+      <tr><td>连上但识别不到目标</td><td>SWCLK/SWDIO 接反、未共地、目标未上电；目标固件关闭了 SWD 引脚 → 接 NRST 或复位后再连</td></tr>
+      <tr><td>调试频繁断线</td><td>WiFi 信号弱/干扰；调大 min_timeout 与 GDB remotetimeout；靠近路由器</td></tr>
+      <tr><td>串口无数据</td><td>TX/RX 未交叉、波特率不匹配、目标未输出；先用有线串口确认目标本身有输出</td></tr>
+      <tr><td>不能同时用两个功能</td><td>两者共用 D2/D3，必须退出一个再进另一个</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <nav class="pager">
+    <a class="prev" href="08-icp-i2c-spi.html"><small>上一章</small><b>← 8. ICP / I2C / SPI</b></a>
+    <a class="next" href="10-mqtt.html"><small>下一章</small><b>10. MQTT 远程控制 →</b></a>
+  </nav>
+
+  <footer class="site">
+    <span>刺儿头离线烧录器 · 用户使用手册</span>
+    <span>适用固件 1.12.36+</span>
+    <span>更新日期 2026-11-12</span>
+  </footer>
+
+</article>
+
+<nav class="toc" id="pageToc"></nav>
+</div>
+</main>
+</div>
+
+<script src="assets/manual.js"></script>
+</body>
+</html>

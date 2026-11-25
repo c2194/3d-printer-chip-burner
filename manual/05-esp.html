@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ESP 系列烧录 · 刺儿头用户手册</title>
+<link rel="stylesheet" href="assets/manual.css">
+<script>try{var t=localStorage.getItem('manual-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body data-page="05">
+
+<header class="topbar">
+  <button class="hamb" id="hamb" aria-label="打开目录">☰</button>
+  <a class="tb-title" href="index.html">刺儿头用户手册</a>
+  <span class="tb-crumb">ESP 系列烧录</span>
+  <span class="tb-spacer"></span>
+  <span class="tb-version">固件 ≥ 1.12.36</span>
+  <button class="tb-theme" id="themeBtn" title="切换主题">◐</button>
+</header>
+
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+  <div class="side-brand">
+    <span class="logo">2BZ</span>
+    <div><b>刺儿头离线烧录器</b><small>用户使用手册</small></div>
+  </div>
+  <nav class="side-nav">
+    <div class="grp">开始</div>
+    <a href="index.html"><span class="num">·</span>快速上手</a>
+    <a href="01-hardware.html"><span class="num">1</span>硬件与接线</a>
+    <a href="02-basic.html"><span class="num">2</span>按键与屏幕</a>
+    <a href="03-network.html"><span class="num">3</span>WiFi 与上传服务</a>
+    <div class="grp">日常使用</div>
+    <a href="04-web.html"><span class="num">4</span>网页端管理</a>
+    <a class="on" href="05-esp.html"><span class="num">5</span>ESP 系列烧录</a>
+    <a href="06-arm.html"><span class="num">6</span>ARM Cortex-M 烧录</a>
+    <a href="07-stm8.html"><span class="num">7</span>STM8 烧录</a>
+    <a href="08-icp-i2c-spi.html"><span class="num">8</span>ICP / I2C / SPI</a>
+    <div class="grp">进阶</div>
+    <a href="09-debug.html"><span class="num">9</span>无线调试与串口</a>
+    <a href="10-mqtt.html"><span class="num">10</span>MQTT 远程控制</a>
+    <div class="grp">维护</div>
+    <a href="11-update.html"><span class="num">11</span>升级与维护</a>
+    <a href="12-faq.html"><span class="num">12</span>常见问题</a>
+  </nav>
+  <div class="side-foot">
+    适用固件 1.12.36 及以上<br>
+    文档更新：2026-11-12
+  </div>
+</aside>
+
+<main class="main">
+<div class="wrap">
+<article>
+
+  <h1>5. ESP 系列烧录</h1>
+  <p class="subtitle">乐鑫 ESP8266 / ESP8285 / ESP32 全系的单 bin、多 bin 包、整机镜像与自动模式。</p>
+
+  <h2 id="support">支持的芯片</h2>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>系列</th><th>型号</th></tr></thead>
+    <tbody>
+      <tr><td>ESP8266</td><td>ESP8266、ESP8285</td></tr>
+      <tr><td>ESP32</td><td>ESP32、ESP32-S2、ESP32-S3、ESP32-C2、ESP32-C3、ESP32-C5、ESP32-C6、ESP32-H2、ESP32-P4、ESP32-C61、ESP32-S31</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>通过串口 ROM 下载协议烧录，无需在目标上预置任何程序；支持读取芯片型号、版本、MAC、Flash 容量与安全位。</p>
+
+  <h2 id="wiring">接线</h2>
+  <p>4 根信号线 + 电源地：</p>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>本机</th><th>目标</th></tr></thead>
+    <tbody>
+      <tr><td>端子 2（D2，TX）</td><td>RX0 / GPIO3</td></tr>
+      <tr><td>端子 3（D3，RX）</td><td>TX0 / GPIO1</td></tr>
+      <tr><td>端子 5（D5，EN）</td><td>EN / CHIP_PU</td></tr>
+      <tr><td>端子 6（D6，IO0）</td><td>IO0 / GPIO0</td></tr>
+      <tr><td>端子 1 / 4</td><td>3V3 / GND</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note warn">
+    <span class="nt">常见接错</span>
+    <ul>
+      <li>TX/RX 未交叉（本机 TX 必须接目标 RX）。</li>
+      <li>目标板自带 USB 串口芯片，正在被电脑占用并驱动 TX/RX → 先拔掉目标板 USB。</li>
+      <li>只接了 TX/RX，没接 EN/IO0 → 设备无法自动把目标送入下载模式。</li>
+    </ul>
+  </div>
+
+  <h2 id="firmware">固件类型与上传</h2>
+  <p>ESP 固件放在 <code>/U-BIN</code>。网页端「ESP 固件」区提供三类上传：</p>
+
+  <h3 id="single">1. 单 bin（ESP8266 / ESP8285）</h3>
+  <ul>
+    <li>适用于 Arduino / NodeMCU / 官方 SDK 产出的单个 <code>firmware.bin</code>。</li>
+    <li>可选「UID 编码」：用目标 MAC 补零成 12 字节 UID，按 UB-01 写入绑定码。默认写入地址 <code>0x7C000</code>，必须避开 SDK 数据区（0xFC000 起）。</li>
+    <li>ESP8266/8285 的 ROM 不支持提速，全程 115200，烧录约 1~2 分钟。</li>
+  </ul>
+
+  <h3 id="pack">2. 多 bin 包（ESP32 全系）</h3>
+  <ul>
+    <li>把 bootloader、分区表、应用等多个 bin 按地址逐个上传，设备生成包目录与 <code>.bundle.json</code> 清单。</li>
+    <li>列表里显示为一条带「包」标记的条目；点名称可查看包内文件与地址。</li>
+    <li>烧录时一次连接、按清单顺序写入；成功后包内每个文件各自计次。</li>
+    <li>可启用<b>滚码</b>：写入 4 字节小端递增序列号，成功后自动 +步长（当前值存回包清单）。</li>
+    <li>ESP32 多 bin 包不提供 UID 编码（防读出复制由芯片 Flash 加密承担）。</li>
+  </ul>
+
+  <h3 id="merged">3. 整机镜像（merged bin）</h3>
+  <ul>
+    <li>适用于 <code>esptool merge_bin</code> 或厂商提供的整片镜像（从 0x0 开始）。</li>
+    <li>设备识别镜像头后会从 0x0 整片写入，并比对镜像标注的芯片型号与实际目标是否一致，避免错刷。</li>
+    <li>Arduino 导出的 <code>.merged.bin</code> 可以直接使用；不要把它当作普通 app 包上传到多 bin 流程。</li>
+  </ul>
+
+  <div class="note info">
+    <span class="nt">ESP 烧录会自动提速</span>
+    ESP32 连接建立后会自动尝试提速到 460800；失败则保持 115200 继续烧录，只是慢一些。提速不需要手动设置。<br>
+    ESP8266/8285 不提速，属正常现象。
+  </div>
+
+  <h2 id="screen">屏幕烧录流程</h2>
+  <ol class="steps">
+    <li><b>功能页选择「ESP烧录」</b>按 <kbd>中</kbd> 进入固件列表。</li>
+    <li><b>选择固件</b>列表按上传时间倒序；单文件显示文件名，包显示包名。</li>
+    <li><b>确认页核对信息</b>文件 / 包、芯片短标签、档案剩余次数、大小。</li>
+    <li><b>开始烧录</b>按左键 <code>&lt;烧录</code>。设备先复位目标进下载模式、读取芯片信息，再逐段写入并校验。</li>
+    <li><b>等待结果</b>屏幕显示阶段与进度；成功后蜂鸣器上行音，失败为下滑音并显示原因。</li>
+  </ol>
+
+  <div class="note tip">
+    <span class="nt">确认页怎么看</span>
+    单文件：<code>C3 剩3&nbsp;&nbsp;&nbsp;238.2K</code> —— 芯片短标签、剩余次数、文件大小。<br>
+    包：<code>C3 包(3)&nbsp;1.1M</code> —— 芯片短标签、包内文件数、总大小。
+  </div>
+
+  <h2 id="auto">自动模式（产线连续烧片）</h2>
+  <p>ESP 确认页按 <kbd>中</kbd>（屏幕 <code>^自动</code>）进入自动模式：</p>
+  <ol class="steps">
+    <li>设备每秒探测一次目标（复位进下载模式 + 读取 MAC）。</li>
+    <li>若探测到的 ID 与“上次成功 ID”<b>一致</b>，屏幕显示绿点和“等待更换芯片”，不会重复烧同一片。</li>
+    <li>检测到<b>新芯片</b>或没有基准时，自动执行一次烧录；成功后记录该 ID，等待 2 秒进入下一轮。</li>
+    <li>失败不会扣除档案次数，并会自动重试；检测不到目标时显示“等待芯片…”。</li>
+  </ol>
+  <div class="note info">
+    <span class="nt">退出时机</span>
+    长流程期间按键不响应，属正常。检测间隔内可以按右键 <code>返回&gt;</code> 退出自动模式；退出后回到确认页。进入确认页时自动模式总是关闭的。
+  </div>
+
+  <h2 id="security">安全位与已锁芯片</h2>
+  <p>读取芯片信息时，如果安全字段有效（<code>sec=1</code>），会同时读出 Secure Boot、Flash 加密、安全下载模式、JTAG 禁用等状态。<code>lock=1</code> 表示已被安全锁定：量产应拒绝或单独处理已锁片，不要与普通片混线。</p>
+  <div class="note danger">
+    <span class="nt">Flash 加密的目标</span>
+    开启 Flash 加密的目标通常无法再通过普通下载模式读出明文；整片重写前请确认密钥与固件版本，避免把可升级设备变成“砖”。
+  </div>
+
+  <h2 id="errors">常见失败原因</h2>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>提示</th><th>可能原因</th><th>处理</th></tr></thead>
+    <tbody>
+      <tr><td>超时</td><td>没接上目标 / 没进入下载模式</td><td>检查 TX/RX 是否交叉、EN/IO0 是否接好、目标是否供电</td></tr>
+      <tr><td>芯片不匹配</td><td>镜像标注芯片与实际目标不一致</td><td>换对应芯片的固件，或确认没有插错板</td></tr>
+      <tr><td>固件校验失败</td><td>SD 卡上的文件损坏 / 上传不完整</td><td>重新上传固件；换卡测试</td></tr>
+      <tr><td>次数用尽</td><td>该固件的下载次数已用完</td><td>重新上传并设置新的次数</td></tr>
+      <tr><td>档案未登记</td><td>文件是直接拷进卡里的，没有次数档案</td><td>通过网页上传，或按类型重新建档</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2 id="mqtt">远程烧录</h2>
+  <p>ESP 也支持通过 MQTT 远程下发任务：<code>esp-info</code> 探测、<code>esp-list</code> 列表、<code>esp-write</code> 烧录。适合无人值守产线，详见 <a href="10-mqtt.html">第 10 章</a>。</p>
+
+  <nav class="pager">
+    <a class="prev" href="04-web.html"><small>上一章</small><b>← 4. 网页端管理</b></a>
+    <a class="next" href="06-arm.html"><small>下一章</small><b>6. ARM Cortex-M 烧录 →</b></a>
+  </nav>
+
+  <footer class="site">
+    <span>刺儿头离线烧录器 · 用户使用手册</span>
+    <span>适用固件 1.12.36+</span>
+    <span>更新日期 2026-11-12</span>
+  </footer>
+
+</article>
+
+<nav class="toc" id="pageToc"></nav>
+</div>
+</main>
+</div>
+
+<script src="assets/manual.js"></script>
+</body>
+</html>

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STM8 烧录 · 刺儿头用户手册</title>
+<link rel="stylesheet" href="assets/manual.css">
+<script>try{var t=localStorage.getItem('manual-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body data-page="07">
+
+<header class="topbar">
+  <button class="hamb" id="hamb" aria-label="打开目录">☰</button>
+  <a class="tb-title" href="index.html">刺儿头用户手册</a>
+  <span class="tb-crumb">STM8 烧录</span>
+  <span class="tb-spacer"></span>
+  <span class="tb-version">固件 ≥ 1.12.36</span>
+  <button class="tb-theme" id="themeBtn" title="切换主题">◐</button>
+</header>
+
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+  <div class="side-brand">
+    <span class="logo">2BZ</span>
+    <div><b>刺儿头离线烧录器</b><small>用户使用手册</small></div>
+  </div>
+  <nav class="side-nav">
+    <div class="grp">开始</div>
+    <a href="index.html"><span class="num">·</span>快速上手</a>
+    <a href="01-hardware.html"><span class="num">1</span>硬件与接线</a>
+    <a href="02-basic.html"><span class="num">2</span>按键与屏幕</a>
+    <a href="03-network.html"><span class="num">3</span>WiFi 与上传服务</a>
+    <div class="grp">日常使用</div>
+    <a href="04-web.html"><span class="num">4</span>网页端管理</a>
+    <a href="05-esp.html"><span class="num">5</span>ESP 系列烧录</a>
+    <a href="06-arm.html"><span class="num">6</span>ARM Cortex-M 烧录</a>
+    <a class="on" href="07-stm8.html"><span class="num">7</span>STM8 烧录</a>
+    <a href="08-icp-i2c-spi.html"><span class="num">8</span>ICP / I2C / SPI</a>
+    <div class="grp">进阶</div>
+    <a href="09-debug.html"><span class="num">9</span>无线调试与串口</a>
+    <a href="10-mqtt.html"><span class="num">10</span>MQTT 远程控制</a>
+    <div class="grp">维护</div>
+    <a href="11-update.html"><span class="num">11</span>升级与维护</a>
+    <a href="12-faq.html"><span class="num">12</span>常见问题</a>
+  </nav>
+  <div class="side-foot">
+    适用固件 1.12.36 及以上<br>
+    文档更新：2026-11-12
+  </div>
+</aside>
+
+<main class="main">
+<div class="wrap">
+<article>
+
+  <h1>7. STM8 烧录</h1>
+  <p class="subtitle">SWIM 单线烧录 STM8S / STM8L，支持选项字节、ROP 读保护、UID 绑定与滚码。</p>
+
+  <h2 id="support">支持的芯片</h2>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>系列</th><th>密度</th><th>已实测 / 说明</th></tr></thead>
+    <tbody>
+      <tr><td>STM8S</td><td>低密度 / 中高密度</td><td>S103、S207 已实测；同寄存器族适用</td></tr>
+      <tr><td>STM8L</td><td>低密度 / 中高密度</td><td>L051 已实测；同寄存器族适用</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>设备会自动尝试 S/L 两个系列并判别密度。烧录固定从 <code>0x8000</code> 开始，不需要设置起始地址。</p>
+
+  <h2 id="wiring">接线（SWIM）</h2>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>本机</th><th>目标</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>端子 2（D2，SWIM）</td><td>SWIM</td><td>单线双向，开漏 + 上拉</td></tr>
+      <tr><td>端子 5（D5，NRST）</td><td>NRST</td><td>复位控制（经 S8050 反相）</td></tr>
+      <tr><td>端子 1 / 4</td><td>3V3 / GND</td><td>供电与共地</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note tip">
+    <span class="nt">接线要点</span>
+    SWIM 线建议尽量短；目标板若有复位电容，NRST 的释放会变慢，但通常不影响烧录。目标板已上电运行时也可以尝试连接。
+  </div>
+
+  <h2 id="upload">上传固件与配置</h2>
+  <p>网页端「STM8 固件」区 → 上传。弹窗字段：</p>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>字段</th><th>规则 / 说明</th></tr></thead>
+    <tbody>
+      <tr><td>固件文件</td><td><code>.bin</code>，固定从 <code>0x8000</code> 烧录</td></tr>
+      <tr><td>固件名称 / 包名</td><td>留空用原名；固定“一固件一目录”</td></tr>
+      <tr><td>目标芯片</td><td>STM8S 或 STM8L —— <b>必须与固件对应</b>，两者 Flash 寄存器组不同；选错会解锁/写入失败，但不会损坏芯片</td></tr>
+      <tr><td>读保护</td><td>烧录完成后启用 ROP（下次复位/上电生效）</td></tr>
+      <tr><td>解除读保护</td><td>目标已读保护时，烧录前自动解除（★ 整片擦除）</td></tr>
+      <tr><td>选项字节</td><td>格式 <code>地址:值</code>，逗号分隔，最多 8 项；补码字节自动写入</td></tr>
+      <tr><td>UID 编码</td><td>写入 UB-01 绑定码：地址 + 12 字符密钥</td></tr>
+      <tr><td>滚码</td><td>写入 4 字节小端递增序列号：地址 + 起始值 + 步长</td></tr>
+      <tr><td>内存卡加密 / 下载次数</td><td>默认加密；次数 0 = 不限</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3 id="optbytes">选项字节地址速查</h3>
+  <p>格式示例：<code>4808:03,480A:0F</code>（留空 = 不改）。位定义请以芯片手册的选项字节章节为准 —— 写错可能让芯片异常（例如启用硬件看门狗、UBC 写保护对应页）。</p>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>系列</th><th>常用地址</th></tr></thead>
+    <tbody>
+      <tr><td>STM8S</td><td><code>4801</code> UBC、<code>4803</code> AFR、<code>4805</code> 看门狗、<code>4807</code> 时钟、<code>4809</code> HSE 稳定、<code>480D</code> 等待状态（中高密度）、<code>487E</code> BL</td></tr>
+      <tr><td>STM8L</td><td><code>4802</code> UBC、<code>4808</code> 看门狗、<code>4809</code> 晶振稳定、<code>480A</code> BOR、<code>480B~480C</code> OPTBL</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3 id="ub">UID 编码与滚码的地址范围</h3>
+  <ul>
+    <li>STM8S/L 的 UID 读取使用芯片内部 UID；UB-01 写入地址应在 <code>0x8000 ~ 0x27FF0</code>（低密度芯片到 <code>0x9FF0</code>），8 字节对齐，且不要覆盖固件区域。</li>
+    <li>滚码写入 4 字节小端数值（地址同样 8 字节对齐），烧录成功后当前值自动增加并写回 <code>.meta</code>；失败不消耗编号。</li>
+    <li>UB 与滚码在固件烧录并回读校验通过之后写入，最后才处理 ROP。</li>
+  </ul>
+
+  <h2 id="rop">ROP 读保护</h2>
+  <div class="note danger">
+    <span class="nt">ROP 是“单向门”</span>
+    <ul>
+      <li>ROP 在目标<b>下次复位/上电</b>后生效。</li>
+      <li>生效后 SWIM 无法再读写 Flash/选项区（含再次烧录），只能先解除；解除 = <b>整片擦除</b>。</li>
+      <li>请在固件完全验证通过、且有升级/返修方案后再启用。</li>
+    </ul>
+  </div>
+  <p>返修片或已开保护的芯片，可在上传时勾选「解除读保护」，设备会在烧录前自动整片擦除再继续。</p>
+
+  <h2 id="screen">屏幕烧录流程</h2>
+  <ol class="steps">
+    <li>功能页选择「STM8烧录」→ 选择固件。</li>
+    <li>确认页显示文件名、系列与次数、大小；底部两键：<code>&lt;烧录</code>、<code>返回&gt;</code>（无自动模式）。</li>
+    <li>设备执行：档案闸门 → SHA-256 预校验 → SWIM 连接与识别 → 写入 → 回读校验 → 数据区（UB / 滚码）→ ROP。</li>
+    <li>成功后计次；失败显示原因，不扣次数。</li>
+  </ol>
+  <div class="note info">
+    <span class="nt">为什么烧录时屏幕不动</span>
+    STM8 的 SWIM 对时序敏感，烧录/校验期间设备会减少屏幕刷新以保证通信稳定，属正常现象；进度与结果会在阶段结束时更新。
+  </div>
+
+  <h2 id="errors">常见失败原因</h2>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>提示</th><th>原因 / 处理</th></tr></thead>
+    <tbody>
+      <tr><td>未检测到目标</td><td>SWIM/NRST/电源地未接好；目标未上电</td></tr>
+      <tr><td>解锁失败（保护?）</td><td>目标已开 ROP；勾选「解除读保护」后重烧（会整片擦除）</td></tr>
+      <tr><td>固件错误</td><td>文件损坏、SHA-256 不符、无档案（直接拷入卡）→ 重新通过网页上传</td></tr>
+      <tr><td>次数已用完</td><td>重新上传并设置新次数</td></tr>
+      <tr><td>写入失败 / 校验失败</td><td>系列选错（S/L）、目标供电不稳、SWIM 线过长或受干扰</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <nav class="pager">
+    <a class="prev" href="06-arm.html"><small>上一章</small><b>← 6. ARM Cortex-M 烧录</b></a>
+    <a class="next" href="08-icp-i2c-spi.html"><small>下一章</small><b>8. ICP / I2C / SPI →</b></a>
+  </nav>
+
+  <footer class="site">
+    <span>刺儿头离线烧录器 · 用户使用手册</span>
+    <span>适用固件 1.12.36+</span>
+    <span>更新日期 2026-11-12</span>
+  </footer>
+
+</article>
+
+<nav class="toc" id="pageToc"></nav>
+</div>
+</main>
+</div>
+
+<script src="assets/manual.js"></script>
+</body>
+</html>

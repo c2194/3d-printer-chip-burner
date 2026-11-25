@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.log
+
+# 本机私有配置与运行产物（请勿提交）
+3dprint/printer_config.json
+3dprint/mqtt_config.json
+3dprint/mqtt_devices.json
+3dprint/mqtt_passwd
+3dprint/dump.json

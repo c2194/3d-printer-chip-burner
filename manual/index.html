@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>刺儿头用户手册 · 快速上手</title>
+<meta name="description" content="WiFi 脱机烧录器用户使用手册：ESP、ARM Cortex-M、STM8、新唐 8051、I2C EEPROM、SPI NOR Flash 脱机烧录。">
+<link rel="stylesheet" href="assets/manual.css">
+<script>try{var t=localStorage.getItem('manual-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body data-page="index">
+
+<header class="topbar">
+  <button class="hamb" id="hamb" aria-label="打开目录">☰</button>
+  <a class="tb-title" href="index.html">刺儿头用户手册</a>
+  <span class="tb-crumb">快速上手</span>
+  <span class="tb-spacer"></span>
+  <span class="tb-version">固件 ≥ 1.12.36</span>
+  <button class="tb-theme" id="themeBtn" title="切换主题">◐</button>
+</header>
+
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+  <div class="side-brand">
+    <span class="logo">2BZ</span>
+    <div><b>刺儿头离线烧录器</b><small>用户使用手册</small></div>
+  </div>
+  <nav class="side-nav">
+    <div class="grp">开始</div>
+    <a class="on" href="index.html"><span class="num">·</span>快速上手</a>
+    <a href="01-hardware.html"><span class="num">1</span>硬件与接线</a>
+    <a href="02-basic.html"><span class="num">2</span>按键与屏幕</a>
+    <a href="03-network.html"><span class="num">3</span>WiFi 与上传服务</a>
+    <div class="grp">日常使用</div>
+    <a href="04-web.html"><span class="num">4</span>网页端管理</a>
+    <a href="05-esp.html"><span class="num">5</span>ESP 系列烧录</a>
+    <a href="06-arm.html"><span class="num">6</span>ARM Cortex-M 烧录</a>
+    <a href="07-stm8.html"><span class="num">7</span>STM8 烧录</a>
+    <a href="08-icp-i2c-spi.html"><span class="num">8</span>ICP / I2C / SPI</a>
+    <div class="grp">进阶</div>
+    <a href="09-debug.html"><span class="num">9</span>无线调试与串口</a>
+    <a href="10-mqtt.html"><span class="num">10</span>MQTT 远程控制</a>
+    <div class="grp">维护</div>
+    <a href="11-update.html"><span class="num">11</span>升级与维护</a>
+    <a href="12-faq.html"><span class="num">12</span>常见问题</a>
+  </nav>
+  <div class="side-foot">
+    适用固件 1.12.36 及以上<br>
+    文档更新：2026-11-12
+  </div>
+</aside>
+
+<main class="main">
+<div class="wrap">
+<article>
+
+  <div class="hero">
+    <div class="hero-text">
+      <span class="kick">刺儿头离线烧录器 · 用户手册</span>
+      <h1>把固件放进卡里，按键就能烧</h1>
+      <p>刺儿头离线烧录器是一台基于 ESP32 的 WiFi 脱机烧录器：支持乐鑫 ESP 全系、ARM Cortex-M 25 家厂商、STM8、新唐 8051、24C EEPROM 与 SPI NOR Flash。固件存 SD 卡，网页上传管理，屏幕按键脱机烧录，也可由 MQTT、OpenOCD 远程驱动。</p>
+      <div class="hero-actions">
+        <a class="btn" href="#quickstart">5 分钟快速上手</a>
+        <a class="btn ghost" href="01-hardware.html">了解硬件与接线</a>
+      </div>
+    </div>
+    <figure class="hero-cover">
+      <img src="assets/封面.png" alt="刺儿头 V5 离线烧录器封面">
+    </figure>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><b>25 家</b><small>ARM Cortex-M 厂商</small></div>
+    <div class="kpi"><b>471</b><small>芯片系列</small></div>
+    <div class="kpi"><b>1549</b><small>离线烧录档</small></div>
+    <div class="kpi"><b>6 类</b><small>目标芯片类型</small></div>
+  </div>
+
+  <h2 id="quickstart">5 分钟快速上手</h2>
+  <p class="lead">第一次使用，按下面四步即可完成一次烧录。更细的说明见后续章节。</p>
+
+  <ol class="steps">
+    <li>
+      <b>准备 SD 卡并开机</b>
+      把 FAT32 格式的 SD 卡插入卡座，接通 USB 供电。屏幕显示启动页后，按任意键进入功能选择页。
+    </li>
+    <li>
+      <b>让设备连接到局域网</b>
+      第一次使用先配网（详见第 3 章）：
+      <div class="flow">
+        <figure><img src="assets/屏幕-功能选择-网络.png" alt="功能页选中“网络”图标"><figcaption>选「网络」</figcaption></figure>
+        <svg class="arw" viewBox="0 0 44 26" aria-hidden="true"><path d="M0 10h24V2l20 11-20 11v-8H0z"/></svg>
+        <figure><img src="assets/屏幕-网络菜单-配置网络.png" alt="网络设置页选中“配置网络”"><figcaption>选「配置网络」</figcaption></figure>
+        <svg class="arw" viewBox="0 0 44 26" aria-hidden="true"><path d="M0 10h24V2l20 11-20 11v-8H0z"/></svg>
+        <figure><img src="assets/屏幕-请手机连接2BZ-LINK.png" alt="屏幕提示：请手机连接 wifi 2BZ-LINK"><figcaption>手机连 2BZ-LINK</figcaption></figure>
+      </div>
+      <figure class="video step ctl">
+        <video controls playsinline preload="metadata" src="assets/配网全过程.mp4"></video>
+        <figcaption>配网全过程：设备选「配置网络」，手机连 2BZ-LINK，打开配网页选 2.4G WiFi 填密码</figcaption>
+      </figure>
+    </li>
+    <li>
+      <b>电脑连接设备</b>
+      在设备上进入 <span class="badge">网络</span> → <span class="badge">上传服务</span>，屏幕会显示设备地址：
+      <div class="flow">
+        <figure><img src="assets/屏幕-功能选择-网络.png" alt="功能页选中“网络”图标"><figcaption>选「网络」</figcaption></figure>
+        <svg class="arw" viewBox="0 0 44 26" aria-hidden="true"><path d="M0 10h24V2l20 11-20 11v-8H0z"/></svg>
+        <figure><img src="assets/屏幕-网络菜单.png" alt="网络设置页选中“上传服务”"><figcaption>选「上传服务」</figcaption></figure>
+        <svg class="arw" viewBox="0 0 44 26" aria-hidden="true"><path d="M0 10h24V2l20 11-20 11v-8H0z"/></svg>
+        <figure><img src="assets/屏幕-上传服务-IP.png" alt="屏幕显示：请浏览器访问 192.168.31.21"><figcaption>屏幕显示设备地址</figcaption></figure>
+      </div>
+      在电脑浏览器地址栏输入屏幕上的地址（如 <code>http://192.168.31.21</code>），即可打开设备管理页面：
+      <figure class="shot wide">
+        <img src="assets/网页-设备管理首页.png" alt="浏览器中的设备管理首页：左侧分类，右侧内存卡用量、固件总数、设备地址与快速进入">
+        <figcaption>设备管理首页：左侧为固件分类，右侧为概览与快速进入</figcaption>
+      </figure>
+    </li>
+    <li>
+      <b>接线并按键烧录</b>
+      按第 1 章的接线说明连接目标板。回到功能页，选择对应类型（如 <span class="badge">ESP烧录</span>），在列表里选中固件，确认页按 <kbd>中</kbd> 开始烧录。成功后蜂鸣器会响提示音，屏幕显示结果。
+      <figure class="video step ctl">
+        <video controls playsinline preload="metadata" src="assets/上传到烧录.mp4"></video>
+        <figcaption>上传到烧录完整演示：网页上传固件，设备选中后开始烧录</figcaption>
+      </figure>
+    </li>
+  </ol>
+
+  <div class="note warn">
+    <span class="nt">烧录前务必确认</span>
+    目标板电压为 3.3V、工具与目标板已共地；接线时先断电再插拔。给目标板供电前，确认没有短路。
+  </div>
+
+  <h2 id="map">功能地图</h2>
+  <p>本手册按“入门 → 日常使用 → 进阶 → 维护”组织，可按下面的卡片直接跳转。</p>
+
+  <div class="cards">
+    <a class="card" href="01-hardware.html">
+      <span class="ci">🔌</span><b>硬件与接线</b>
+      <small>面板、按键、SD 卡、6 类目标的接线方式与供电注意。</small>
+    </a>
+    <a class="card" href="02-basic.html">
+      <span class="ci">🎛</span><b>按键与屏幕</b>
+      <small>三个按键的含义、功能页 12 项、设置菜单与提示音。</small>
+    </a>
+    <a class="card" href="03-network.html">
+      <span class="ci">📶</span><b>WiFi 与上传服务</b>
+      <small>配网热点 2BZ-LINK、上传服务页、版本更新入口。</small>
+    </a>
+    <a class="card" href="04-web.html">
+      <span class="ci">🌐</span><b>网页端管理</b>
+      <small>上传/下载/删除固件、固件包、次数与加密、密码登录。</small>
+    </a>
+    <a class="card" href="05-esp.html">
+      <span class="ci">📦</span><b>ESP 系列烧录</b>
+      <small>ESP8266/8285/32 全系，单 bin、多 bin 包、整机镜像与自动模式。</small>
+    </a>
+    <a class="card" href="06-arm.html">
+      <span class="ci">🧠</span><b>ARM Cortex-M 烧录</b>
+      <small>25 家厂商、芯片档案、选项字节、读保护、UB 绑定与滚码。</small>
+    </a>
+    <a class="card" href="07-stm8.html">
+      <span class="ci">🪫</span><b>STM8 烧录</b>
+      <small>SWIM 接线、STM8S/L 识别、选项字节与 ROP 读保护。</small>
+    </a>
+    <a class="card" href="08-icp-i2c-spi.html">
+      <span class="ci">🧩</span><b>ICP / I2C / SPI</b>
+      <small>新唐 8051、24C EEPROM、25 系列 NOR Flash 烧录。</small>
+    </a>
+    <a class="card" href="09-debug.html">
+      <span class="ci">🐞</span><b>无线调试与串口</b>
+      <small>CMSIS-DAP over TCP（OpenOCD/GDB）与 RFC2217 无线串口。</small>
+    </a>
+    <a class="card" href="10-mqtt.html">
+      <span class="ci">📡</span><b>MQTT 远程控制</b>
+      <small>无人值守烧录：查询状态、探测芯片、下发烧录任务。</small>
+    </a>
+    <a class="card" href="11-update.html">
+      <span class="ci">⬆</span><b>升级与维护</b>
+      <small>版本更新（OTA）、UI 更新、芯片库更新与 SD 卡结构。</small>
+    </a>
+    <a class="card" href="12-faq.html">
+      <span class="ci">🛠</span><b>常见问题</b>
+      <small>烧录失败、网页打不开、MQTT/DAP 连不上等排查。</small>
+    </a>
+  </div>
+
+  <h2 id="scope">支持范围速览</h2>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead>
+      <tr><th>类型</th><th>支持范围</th><th>固件目录</th><th>说明</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>乐鑫 ESP</td><td>ESP8266/8285、ESP32、S2/S3/C2/C3/C5/C6/H2/P4/C61/S31</td><td><code>/U-BIN</code></td><td>串口 ROM 协议，4 线接线；支持单 bin、多 bin 包、整机镜像</td></tr>
+      <tr><td>ARM Cortex-M</td><td>25 家厂商 / 471 系列 / 1549 个烧录档</td><td><code>/S-BIN</code></td><td>SWD；型号直达（如 <code>STM32F103C8T6</code>）</td></tr>
+      <tr><td>ST STM8</td><td>STM8S / STM8L，低/中高密度</td><td><code>/S8-BIN</code></td><td>SWIM；选项字节 / ROP 读保护</td></tr>
+      <tr><td>新唐 8051</td><td>N76E 系列、MS51、MG51、ML51/ML54/ML56、MUG51</td><td><code>/N51-BIN</code></td><td>ICP 三线；LOCK / 滚码 / UID 编码</td></tr>
+      <tr><td>I2C EEPROM</td><td>24C01 ~ 24C512（24C 协议兼容即可）</td><td><code>/I2C-BIN</code></td><td>片选 A2..A0 扫描；SDA/SCL 需 4.7kΩ 上拉</td></tr>
+      <tr><td>SPI NOR Flash</td><td>W25Q / GD25Q / XM25Q / MX25 / 25 系列兼容</td><td><code>/SPI-BIN</code></td><td>JEDEC 识别；&gt;16MB 自动切 4 字节地址</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>完整的厂家与系列清单见 <code>doc/supported-vendors.md</code>；芯片库可通过「芯片库更新」独立升级，无需重刷固件。</p>
+
+  <h2 id="terms">术语与约定</h2>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>术语</th><th>含义</th></tr></thead>
+    <tbody>
+      <tr><td><b>设备 / 本机</b></td><td>这台脱机烧录器自己。</td></tr>
+      <tr><td><b>目标 / 目标芯片</b></td><td>被烧录的那颗芯片（或它所在的开发板）。</td></tr>
+      <tr><td><b>固件</b></td><td>准备写入目标芯片的 <code>.bin</code> / 合并镜像文件。</td></tr>
+      <tr><td><b>包</b></td><td>一个目录里放多个 bin（如 bootloader + 分区表 + 应用），按地址逐个烧录。</td></tr>
+      <tr><td><b>芯片档案</b></td><td>描述目标芯片 Flash 容量、页大小、算法等信息的 <code>.chip</code> 档案，来自芯片库。</td></tr>
+      <tr><td><b>按键</b></td><td><kbd>左</kbd>（左眼，屏幕 <code>&lt;</code>）、<kbd>右</kbd>（右眼，屏幕 <code>&gt;</code>）、<kbd>中</kbd>（鼻子，屏幕 <code>^</code>，确认）。</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2 id="safety">安全与注意事项</h2>
+  <div class="note danger">
+    <span class="nt">涉及目标芯片的高风险操作</span>
+    <ul>
+      <li><b>读保护 / RDP / ROP</b>：开启后调试口会关闭，解除通常意味着<b>整片擦除</b>，原固件与数据不可恢复。</li>
+      <li><b>选项字节 / 配置位</b>：写错可能导致芯片无法启动、无法再次连接（例如把复位脚改成普通 IO）。</li>
+      <li><b>固件加密 / 次数限制</b>：档案一旦绑定，删档不等于恢复次数，请先在小批量上验证。</li>
+    </ul>
+  </div>
+  <ul>
+    <li>本机与目标板都使用 <b>3.3V</b> 逻辑电平；不要把 5V 信号直接接入端子。</li>
+    <li>烧录时不要插拔 SD 卡，也不要断电；ESP 烧录过程中断电可能使目标停留在下载模式。</li>
+    <li>设备不支持软件关机。「关闭」项只提供重启；长期不用请拔掉 USB 供电。</li>
+    <li>网页端涉及固件与档案管理，建议在可信局域网内使用，并开启密码登录。</li>
+  </ul>
+
+  <h2 id="conventions">本书排版约定</h2>
+  <ul>
+    <li><kbd>左</kbd> / <kbd>右</kbd> / <kbd>中</kbd> 表示三个物理按键；屏幕底部的 <code>&lt;</code> <code>&gt;</code> <code>^</code> 是屏幕提示，分别对应左键、右键、中键。</li>
+    <li><span class="badge">网络</span> 这样的徽标表示屏幕菜单项或网页入口。</li>
+    <li>路径统一以 SD 卡根目录为起点，如 <code>/U-BIN/demo.bin</code>。</li>
+    <li>“≥ 1.12.36”表示该功能从对应固件版本开始提供。</li>
+  </ul>
+
+  <nav class="pager">
+    <span class="prev empty"></span>
+    <a class="next" href="01-hardware.html">
+      <small>下一章</small><b>1. 硬件与接线 →</b>
+    </a>
+  </nav>
+
+  <footer class="site">
+    <span>刺儿头离线烧录器 · 用户使用手册</span>
+    <span>适用固件 1.12.36+</span>
+    <span>更新日期 2026-11-12</span>
+  </footer>
+
+</article>
+
+<nav class="toc" id="pageToc"></nav>
+</div>
+</main>
+</div>
+
+<script src="assets/manual.js"></script>
+</body>
+</html>

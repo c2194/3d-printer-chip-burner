@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WiFi 与上传服务 · 刺儿头用户手册</title>
+<link rel="stylesheet" href="assets/manual.css">
+<script>try{var t=localStorage.getItem('manual-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body data-page="03">
+
+<header class="topbar">
+  <button class="hamb" id="hamb" aria-label="打开目录">☰</button>
+  <a class="tb-title" href="index.html">刺儿头用户手册</a>
+  <span class="tb-crumb">WiFi 与上传服务</span>
+  <span class="tb-spacer"></span>
+  <span class="tb-version">固件 ≥ 1.12.36</span>
+  <button class="tb-theme" id="themeBtn" title="切换主题">◐</button>
+</header>
+
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+  <div class="side-brand">
+    <span class="logo">2BZ</span>
+    <div><b>刺儿头离线烧录器</b><small>用户使用手册</small></div>
+  </div>
+  <nav class="side-nav">
+    <div class="grp">开始</div>
+    <a href="index.html"><span class="num">·</span>快速上手</a>
+    <a href="01-hardware.html"><span class="num">1</span>硬件与接线</a>
+    <a href="02-basic.html"><span class="num">2</span>按键与屏幕</a>
+    <a class="on" href="03-network.html"><span class="num">3</span>WiFi 与上传服务</a>
+    <div class="grp">日常使用</div>
+    <a href="04-web.html"><span class="num">4</span>网页端管理</a>
+    <a href="05-esp.html"><span class="num">5</span>ESP 系列烧录</a>
+    <a href="06-arm.html"><span class="num">6</span>ARM Cortex-M 烧录</a>
+    <a href="07-stm8.html"><span class="num">7</span>STM8 烧录</a>
+    <a href="08-icp-i2c-spi.html"><span class="num">8</span>ICP / I2C / SPI</a>
+    <div class="grp">进阶</div>
+    <a href="09-debug.html"><span class="num">9</span>无线调试与串口</a>
+    <a href="10-mqtt.html"><span class="num">10</span>MQTT 远程控制</a>
+    <div class="grp">维护</div>
+    <a href="11-update.html"><span class="num">11</span>升级与维护</a>
+    <a href="12-faq.html"><span class="num">12</span>常见问题</a>
+  </nav>
+  <div class="side-foot">
+    适用固件 1.12.36 及以上<br>
+    文档更新：2026-11-12
+  </div>
+</aside>
+
+<main class="main">
+<div class="wrap">
+<article>
+
+  <h1>3. WiFi 与上传服务</h1>
+  <p class="subtitle">配网、查看设备 IP、打开网页端，以及网络菜单里的更新入口。</p>
+
+  <h2 id="menu">网络设置菜单</h2>
+  <p>功能页选中 <span class="badge">网络</span> 按 <kbd>中</kbd> 进入，共 7 项（一屏显示 2 项，滚动查看）：</p>
+  <figure class="shot">
+    <img src="assets/屏幕-功能选择-网络.png" alt="功能页中橙色 WiFi 图标，下方标注“网络”">
+    <figcaption>功能页：用 <kbd>左</kbd> <kbd>右</kbd> 移到「网络」图标，按 <kbd>中</kbd> 进入</figcaption>
+  </figure>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>菜单</th><th>作用</th></tr></thead>
+    <tbody>
+      <tr><td>上传服务</td><td>连接 WiFi 并启动网页端，屏幕显示设备 IP</td></tr>
+      <tr><td>配置网络</td><td>扫描/输入 WiFi 名称与密码并保存</td></tr>
+      <tr><td>MQTT控制</td><td>连接 MQTT 服务器，进入远程控制待命状态</td></tr>
+      <tr><td>版本更新</td><td>在线检查并升级设备固件（OTA）</td></tr>
+      <tr><td>UI更新</td><td>从服务器下载图片/字体等界面资源</td></tr>
+      <tr><td>芯片库更新</td><td>下载 SD 整包（固件目录、芯片库、网页、接线图）</td></tr>
+      <tr><td>返回</td><td>回到功能页</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="note info">
+    <span class="nt">开机不会自动联网</span>
+    设备上电后默认不连接 WiFi，以节省功耗并避免误连。进入「上传服务」或「MQTT控制」页时会自动连接已保存的网络；有需要的场景（如 MQTT 常驻）请让设备停留在对应页面。
+  </div>
+
+  <h2 id="config">配置网络</h2>
+  <p>第一次使用需要把设备接入你的局域网。设备自身会开一个配网热点：</p>
+
+  <h3 id="ap">方式一：手机配网（推荐）</h3>
+  <ol class="steps">
+    <li>
+      <b>进入配网页</b>
+      网络设置 → <span class="badge">配置网络</span>。设备开启热点 <code>2BZ-LINK</code>。
+      <figure class="shot small">
+        <img src="assets/屏幕-网络菜单-配置网络.png" alt="网络设置页，“配置网络”高亮显示">
+        <figcaption>网络设置页：选中「配置网络」</figcaption>
+      </figure>
+    </li>
+    <li>
+      <b>用手机连接热点</b>
+      打开手机 WiFi 设置，连接 <code>2BZ-LINK</code>（无密码）。连接后通常会自动弹出配网页面；若没有弹出，用浏览器访问 <code>http://192.168.4.1</code>。
+      <figure class="shot small">
+        <img src="assets/屏幕-请手机连接2BZ-LINK.png" alt="屏幕提示：请手机连接 wifi 2BZ-LINK">
+        <figcaption>屏幕提示：请手机连接 wifi <code>2BZ-LINK</code></figcaption>
+      </figure>
+    </li>
+    <li>
+      <b>选择并填写 WiFi</b>
+      在页面中选择你家/车间的 2.4GHz WiFi，输入密码。看不到目标网络时可点「扫描」刷新，或手动输入 SSID。
+    </li>
+    <li>
+      <b>等待连接结果</b>
+      设备会尝试连接，屏幕上显示连接状态。单次连接等待上限约 15 秒；成功后回到网络设置页，失败会提示原因。
+    </li>
+  </ol>
+
+  <figure class="video">
+    <video controls playsinline preload="metadata" src="assets/热点.mp4"></video>
+    <figcaption>实拍：手机连接热点 <code>2BZ-LINK</code> 并打开配网页（13 秒，无声）</figcaption>
+  </figure>
+
+  <div class="note warn">
+    <span class="nt">只支持 2.4GHz</span>
+    ESP32 的 WiFi 仅支持 <b>2.4GHz</b> 频段。5GHz 网络、仅 5GHz 的路由器、以及部分“双频合一”但强制 5GHz 的配置都会导致看不到网络或连接失败。请改用 2.4GHz SSID。
+  </div>
+
+  <h3 id="manual">方式二：手动输入</h3>
+  <p>网络被隐藏（不广播 SSID）时，在配网页选择“手动输入”，填写准确的 SSID 与密码即可。SSID 区分大小写与空格。</p>
+
+  <h3 id="reconfig">修改 / 忘记网络</h3>
+  <p>重新进入「配置网络」即可覆盖保存新的 WiFi。设备不提供独立的“忘记网络”按钮；需要彻底清除时可重新配一个网络，或按第 11 章的方式恢复。</p>
+
+  <h2 id="upload">上传服务</h2>
+  <p>网络设置 → <span class="badge">上传服务</span>。设备会连接 WiFi 并在屏幕上显示：</p>
+  <figure class="shot small">
+    <img src="assets/屏幕-网络菜单.png" alt="网络设置页，“上传服务”高亮显示">
+    <figcaption>网络设置页：选中「上传服务」</figcaption>
+  </figure>
+  <pre><code>请浏览器访问
+192.168.31.52
+                重启</code></pre>
+  <ul>
+    <li>在电脑/手机浏览器打开 <code>http://&lt;设备IP&gt;/</code> 即可进入网页端（第 4 章）。</li>
+    <li>屏幕右下角的「重启」徽标用于必要时软重启设备。</li>
+    <li>本页<b>任意键返回</b>；返回后 WiFi 与网页服务仍在后台运行，直到进入会占用网络的其它功能（如 OTA 更新）。</li>
+    <li>向固件区（U-BIN）成功上传文件后，屏幕会提示“接收到了一个固件”。</li>
+  </ul>
+
+  <div class="note tip">
+    <span class="nt">找不到 IP？</span>
+    <ul>
+      <li>确认设备与电脑在同一个局域网（同一路由器/同一 VLAN）。</li>
+      <li>公司网络常开启“AP 隔离”，会让设备与电脑互相不可见；换一个普通家用路由器试试。</li>
+      <li>连接慢时多等几秒；失败会显示原因，可返回重新进入本页重试。</li>
+      <li>也可在路由器后台按设备 MAC 查找 IP。</li>
+    </ul>
+  </div>
+
+  <h2 id="mqtt-page">MQTT 控制页</h2>
+  <p>网络设置 → <span class="badge">MQTT控制</span>。本页显示四种状态之一：</p>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>显示</th><th>含义</th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge red">未配置服务器</span></td><td>还没在网页里填写 MQTT 服务器地址</td></tr>
+      <tr><td><span class="badge red">WiFi未连接</span></td><td>WiFi 未连上，先检查配网</td></tr>
+      <tr><td>正在连接</td><td>正在连接 broker（黑色）</td></tr>
+      <tr><td><span class="badge green">已连接到</span></td><td>连接成功（绿色），下方显示服务器地址；第三行显示最近收到的命令</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p><b>MQTT 是按需启用的</b>：只有停留在本页（或执行 3D 打印自动烧录流程）时才会连接服务器，离开页面即断开。无人值守时请让设备常驻本页。完整命令见 <a href="10-mqtt.html">第 10 章</a>。</p>
+
+  <h2 id="update-entries">三个更新入口</h2>
+  <div class="cards">
+    <a class="card" href="11-update.html#ota">
+      <span class="ci">⬆</span><b>版本更新</b>
+      <small>在线检查新固件并 OTA 升级；需要 WiFi。升级过程中不要断电。</small>
+    </a>
+    <a class="card" href="11-update.html#uiup">
+      <span class="ci">🖼</span><b>UI更新</b>
+      <small>从服务器清单下载图片/字体资源到设备文件系统，改界面不用重刷固件。</small>
+    </a>
+    <a class="card" href="11-update.html#chipup">
+      <span class="ci">🧱</span><b>芯片库更新</b>
+      <small>下载 SD 整包：固件目录占位、全量芯片库、网页与接线图。</small>
+    </a>
+  </div>
+
+  <h2 id="ports">网络端口一览</h2>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>服务</th><th>端口</th><th>协议</th><th>启用方式</th></tr></thead>
+    <tbody>
+      <tr><td>网页端（上传/管理）</td><td>80</td><td>HTTP</td><td>进入「上传服务」页</td></tr>
+      <tr><td>MQTT 客户端</td><td>1883（默认）</td><td>MQTT 明文</td><td>进入「MQTT控制」页；服务器地址在网页设置</td></tr>
+      <tr><td>无线调试（CMSIS-DAP）</td><td>4441</td><td>TCP</td><td>功能页「SWD无线调试」</td></tr>
+      <tr><td>无线串口（RFC2217）</td><td>9999</td><td>TCP</td><td>功能页「无线串口」</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <nav class="pager">
+    <a class="prev" href="02-basic.html"><small>上一章</small><b>← 2. 按键与屏幕</b></a>
+    <a class="next" href="04-web.html"><small>下一章</small><b>4. 网页端管理 →</b></a>
+  </nav>
+
+  <footer class="site">
+    <span>刺儿头离线烧录器 · 用户使用手册</span>
+    <span>适用固件 1.12.36+</span>
+    <span>更新日期 2026-11-12</span>
+  </footer>
+
+</article>
+
+<nav class="toc" id="pageToc"></nav>
+</div>
+</main>
+</div>
+
+<script src="assets/manual.js"></script>
+</body>
+</html>

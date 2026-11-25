@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>按键与屏幕 · 刺儿头用户手册</title>
+<link rel="stylesheet" href="assets/manual.css">
+<script>try{var t=localStorage.getItem('manual-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body data-page="02">
+
+<header class="topbar">
+  <button class="hamb" id="hamb" aria-label="打开目录">☰</button>
+  <a class="tb-title" href="index.html">刺儿头用户手册</a>
+  <span class="tb-crumb">按键与屏幕</span>
+  <span class="tb-spacer"></span>
+  <span class="tb-version">固件 ≥ 1.12.36</span>
+  <button class="tb-theme" id="themeBtn" title="切换主题">◐</button>
+</header>
+
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+  <div class="side-brand">
+    <span class="logo">2BZ</span>
+    <div><b>刺儿头离线烧录器</b><small>用户使用手册</small></div>
+  </div>
+  <nav class="side-nav">
+    <div class="grp">开始</div>
+    <a href="index.html"><span class="num">·</span>快速上手</a>
+    <a href="01-hardware.html"><span class="num">1</span>硬件与接线</a>
+    <a class="on" href="02-basic.html"><span class="num">2</span>按键与屏幕</a>
+    <a href="03-network.html"><span class="num">3</span>WiFi 与上传服务</a>
+    <div class="grp">日常使用</div>
+    <a href="04-web.html"><span class="num">4</span>网页端管理</a>
+    <a href="05-esp.html"><span class="num">5</span>ESP 系列烧录</a>
+    <a href="06-arm.html"><span class="num">6</span>ARM Cortex-M 烧录</a>
+    <a href="07-stm8.html"><span class="num">7</span>STM8 烧录</a>
+    <a href="08-icp-i2c-spi.html"><span class="num">8</span>ICP / I2C / SPI</a>
+    <div class="grp">进阶</div>
+    <a href="09-debug.html"><span class="num">9</span>无线调试与串口</a>
+    <a href="10-mqtt.html"><span class="num">10</span>MQTT 远程控制</a>
+    <div class="grp">维护</div>
+    <a href="11-update.html"><span class="num">11</span>升级与维护</a>
+    <a href="12-faq.html"><span class="num">12</span>常见问题</a>
+  </nav>
+  <div class="side-foot">
+    适用固件 1.12.36 及以上<br>
+    文档更新：2026-11-12
+  </div>
+</aside>
+
+<main class="main">
+<div class="wrap">
+<article>
+
+  <h1>2. 按键与屏幕</h1>
+  <p class="subtitle">三个按键怎么用、每个页面怎么操作，以及设置菜单里的各项。</p>
+
+  <h2 id="keys">三个按键</h2>
+  <p>设备只有三个按键，位置就在机身正面的两只眼睛和鼻子上：<b>左眼 = 左键</b>，<b>右眼 = 右键</b>，<b>鼻子 = 中键</b>。屏幕底部会显示当前可用的按键提示，提示中的符号与物理按键一一对应：</p>
+  <figure class="figure device-figure">
+    <img src="assets/按键位.png" alt="离线烧录器正面视图：1 左键、2 中键、3 右键、4 屏幕">
+    <figcaption>正面视图（图 1）：1 左键（左眼）、2 中键（鼻子）、3 右键（右眼）、4 屏幕。</figcaption>
+  </figure>
+  <div class="key-legend">
+    <div class="ki"><img src="assets/key-left.svg" alt=""><span><b>左键</b><small>左眼位置 · 屏幕 <code>&lt;</code></small></span></div>
+    <div class="ki"><img src="assets/key-right.svg" alt=""><span><b>右键</b><small>右眼位置 · 屏幕 <code>&gt;</code></small></span></div>
+    <div class="ki"><img src="assets/key-center.svg" alt=""><span><b>中键</b><small>鼻子位置 · 屏幕 <code>^</code>（确认）</small></span></div>
+  </div>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>屏幕提示</th><th>物理按键</th><th>通用含义</th></tr></thead>
+    <tbody>
+      <tr><td><code>&lt;</code></td><td><kbd>左</kbd> <span class="muted">左眼</span></td><td>前一项 / 减少 / 向左 / 取消</td></tr>
+      <tr><td><code>&gt;</code></td><td><kbd>右</kbd> <span class="muted">右眼</span></td><td>后一项 / 增加 / 向右 / 确认（部分页面）</td></tr>
+      <tr><td><code>^</code></td><td><kbd>中</kbd> <span class="muted">鼻子</span></td><td>确认 / 进入 / 开始；部分页面兼作返回</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note info">
+    <span class="nt">按键是“按下沿”触发</span>
+    按一下触发一次，<b>按住不放不会连续触发</b>；需要再按一次时必须先松开。烧录等阻塞流程期间，按键通常不响应，属正常现象。
+  </div>
+  <p>开启「屏幕翻转」后，左右按键会在固件内互换，保证“屏幕左侧的提示”始终对应你左手边的按键（按键与屏幕提示保持一致）。</p>
+
+  <h2 id="boot">开机与首页</h2>
+  <ol class="steps">
+    <li><b>接通 USB 供电</b>屏幕点亮，显示启动图与启动页文字（可在网页「设置 → 启动页文字」修改，下次开机生效）。</li>
+    <li><b>按任意键进入功能页</b>首页只做展示，不响应长按。</li>
+    <li><b>功能页选择功能</b>用 <kbd>左</kbd> / <kbd>右</kbd> 滚动图标，<kbd>中</kbd> 进入。</li>
+  </ol>
+
+  <h2 id="func">功能页（12 项）</h2>
+  <p>功能页是横向滑动的图标列表，选中项居中放大、文字由浅入深：</p>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>#</th><th>菜单</th><th>用途</th><th>详见</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>ESP烧录</td><td>烧录乐鑫 ESP8266/8285/ESP32 全系</td><td><a href="05-esp.html">第 5 章</a></td></tr>
+      <tr><td>2</td><td>ARM烧录</td><td>SWD 烧录 ARM Cortex-M（25 家厂商）</td><td><a href="06-arm.html">第 6 章</a></td></tr>
+      <tr><td>3</td><td>STM8烧录</td><td>SWIM 烧录 STM8S / STM8L</td><td><a href="07-stm8.html">第 7 章</a></td></tr>
+      <tr><td>4</td><td>ICP烧录</td><td>新唐 NuMicro 8051（N76E/MS51 等）</td><td><a href="08-icp-i2c-spi.html">第 8 章</a></td></tr>
+      <tr><td>5</td><td>I2C烧录</td><td>24C 系列 EEPROM</td><td><a href="08-icp-i2c-spi.html">第 8 章</a></td></tr>
+      <tr><td>6</td><td>SPI烧录</td><td>25 系列 SPI NOR Flash</td><td><a href="08-icp-i2c-spi.html">第 8 章</a></td></tr>
+      <tr><td>7</td><td>SWD无线调试</td><td>CMSIS-DAP over TCP，供 OpenOCD/GDB 使用</td><td><a href="09-debug.html">第 9 章</a></td></tr>
+      <tr><td>8</td><td>无线串口</td><td>RFC2217 TCP 串口透传</td><td><a href="09-debug.html">第 9 章</a></td></tr>
+      <tr><td>9</td><td>设置</td><td>亮度、音量、翻转、回环测试</td><td><a href="#settings">本章</a></td></tr>
+      <tr><td>10</td><td>网络</td><td>上传服务、配网、MQTT、版本/UI/芯片库更新</td><td><a href="03-network.html">第 3 章</a></td></tr>
+      <tr><td>11</td><td>接线图</td><td>4 张全屏接线图</td><td><a href="01-hardware.html#linkmenu">第 1 章</a></td></tr>
+      <tr><td>12</td><td>关闭</td><td>提示“不支持关机”，可选重启或返回</td><td>本章</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2 id="list">列表页与确认页</h2>
+  <h3 id="list-page">固件列表</h3>
+  <ul>
+    <li>列表按<b>上传/修改时间倒序</b>排列，最新的在最前面。</li>
+    <li>一屏可见 2 条，<kbd>左</kbd> / <kbd>右</kbd> 循环滚动；末项固定为「返回」。</li>
+    <li><kbd>中</kbd> 选中文件 → 进入烧录确认页。</li>
+    <li>ESP 列表里带 <span class="badge orange">包</span> 的条目是多 bin 包（目录），烧录时会按包内清单逐个写入。</li>
+  </ul>
+
+  <h3 id="confirm-page">烧录确认页</h3>
+  <p>确认页显示三条信息：文件名、芯片与档案信息、底部按键提示。以 ESP 为例：</p>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>行</th><th>示例</th><th>含义</th></tr></thead>
+    <tbody>
+      <tr><td>① 文件名</td><td><code>demo.bin</code></td><td>即将烧录的固件</td></tr>
+      <tr><td>② 芯片 / 次数 / 大小</td><td><code>C3 剩3   238.2K</code></td><td>芯片短标签、档案剩余次数、文件大小</td></tr>
+      <tr><td>② 包形式</td><td><code>C3 包(3) 1.1M</code></td><td>芯片短标签、包内文件数、总大小</td></tr>
+      <tr><td>③ 提示条</td><td><code>&lt;烧录&nbsp;&nbsp;^自动&nbsp;&nbsp;返回&gt;</code></td><td>左下=烧录，中=自动模式，右下=返回</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note info">
+    <span class="nt">ARM / STM8 / ICP / I2C / SPI 的确认页</span>
+    这些类型没有“自动模式”，底部只有两键：<code>&lt;烧录</code> 与 <code>返回&gt;</code>。芯片列显示档案来源（如 <code>STM32F1</code>）；未填芯片档案时该列省略。
+  </div>
+
+  <h2 id="settings">设置菜单</h2>
+  <p>功能页选中 <span class="badge">设置</span> 按 <kbd>中</kbd> 进入，共 5 项：</p>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>项目</th><th>操作</th><th>范围 / 说明</th></tr></thead>
+    <tbody>
+      <tr><td>屏幕亮度</td><td><kbd>左</kbd> 降低 / <kbd>右</kbd> 增加，<kbd>中</kbd> 退出</td><td>10%～80%，步进 5%，退出时保存；下次开机沿用</td></tr>
+      <tr><td>音量</td><td><kbd>左</kbd> 降低 / <kbd>右</kbd> 增加，<kbd>中</kbd> 退出</td><td>0%～100%，步进 5%；0 = 静音，100% = 满档；保存到 NVS</td></tr>
+      <tr><td>屏幕翻转</td><td><kbd>中</kbd> 切换开/关</td><td>屏幕 180° + 左右键互换；立即生效并保存</td></tr>
+      <tr><td>测试回环</td><td><kbd>中</kbd> 开始</td><td>自检：短接端子 2↔3（D2↔D3）后运行，返回通过/失败</td></tr>
+      <tr><td>返回</td><td><kbd>中</kbd> 退出</td><td>回到功能页</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3 id="volume">关于音量与提示音</h3>
+  <ul>
+    <li>烧录<b>成功</b>为上行音，<b>失败</b>为下滑音；音量设置只影响这些提示音。</li>
+    <li>开机欢迎音固定满档，不受音量设置影响。</li>
+    <li>音量设为 0 时完全静音，但屏幕结果仍会正常显示。</li>
+  </ul>
+
+  <h2 id="netmenu">网络设置菜单</h2>
+  <p>功能页选中 <span class="badge">网络</span> 按 <kbd>中</kbd> 进入。共 7 项：上传服务、配置网络、MQTT控制、版本更新、UI更新、芯片库更新、返回。各入口的用法见 <a href="03-network.html">第 3 章</a>。</p>
+
+  <h2 id="close">「关闭」与重启</h2>
+  <p>设备没有软件关机能力。功能页选中 <span class="badge">关闭</span> 后按 <kbd>中</kbd>，屏幕提示“不支持关机”：</p>
+  <ul>
+    <li><kbd>左</kbd>（<code>&lt;重启</code>）：立即软重启设备。</li>
+    <li><kbd>右</kbd>（<code>返回&gt;</code>）：回到功能页。</li>
+  </ul>
+  <p>长期不用时请直接拔掉 USB 供电。重启不会丢失已保存的设置与固件。</p>
+
+  <h2 id="tips">操作小技巧</h2>
+  <div class="note tip">
+    <span class="nt">让操作更快</span>
+    <ul>
+      <li>在任何列表里，最后一项都是「返回」，一直按 <kbd>右</kbd> 就能退到尾部。</li>
+      <li>烧录确认页里，ESP 的中键「自动」适合产线连续烧片；其他类型请逐片按键。</li>
+      <li>屏幕滚动时按键响应会比静止时略慢，等动画结束再按，操作更顺。</li>
+      <li>若屏幕方向与外壳相反，先开「屏幕翻转」，再按屏幕提示操作，不要凭物理左右位置记忆。</li>
+    </ul>
+  </div>
+
+  <nav class="pager">
+    <a class="prev" href="01-hardware.html"><small>上一章</small><b>← 1. 硬件与接线</b></a>
+    <a class="next" href="03-network.html"><small>下一章</small><b>3. WiFi 与上传服务 →</b></a>
+  </nav>
+
+  <footer class="site">
+    <span>刺儿头离线烧录器 · 用户使用手册</span>
+    <span>适用固件 1.12.36+</span>
+    <span>更新日期 2026-11-12</span>
+  </footer>
+
+</article>
+
+<nav class="toc" id="pageToc"></nav>
+</div>
+</main>
+</div>
+
+<script src="assets/manual.js"></script>
+</body>
+</html>

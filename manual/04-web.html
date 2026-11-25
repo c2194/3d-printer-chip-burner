@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>网页端管理 · 刺儿头用户手册</title>
+<link rel="stylesheet" href="assets/manual.css">
+<script>try{var t=localStorage.getItem('manual-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body data-page="04">
+
+<header class="topbar">
+  <button class="hamb" id="hamb" aria-label="打开目录">☰</button>
+  <a class="tb-title" href="index.html">刺儿头用户手册</a>
+  <span class="tb-crumb">网页端管理</span>
+  <span class="tb-spacer"></span>
+  <span class="tb-version">固件 ≥ 1.12.36</span>
+  <button class="tb-theme" id="themeBtn" title="切换主题">◐</button>
+</header>
+
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+  <div class="side-brand">
+    <span class="logo">2BZ</span>
+    <div><b>刺儿头离线烧录器</b><small>用户使用手册</small></div>
+  </div>
+  <nav class="side-nav">
+    <div class="grp">开始</div>
+    <a href="index.html"><span class="num">·</span>快速上手</a>
+    <a href="01-hardware.html"><span class="num">1</span>硬件与接线</a>
+    <a href="02-basic.html"><span class="num">2</span>按键与屏幕</a>
+    <a href="03-network.html"><span class="num">3</span>WiFi 与上传服务</a>
+    <div class="grp">日常使用</div>
+    <a class="on" href="04-web.html"><span class="num">4</span>网页端管理</a>
+    <a href="05-esp.html"><span class="num">5</span>ESP 系列烧录</a>
+    <a href="06-arm.html"><span class="num">6</span>ARM Cortex-M 烧录</a>
+    <a href="07-stm8.html"><span class="num">7</span>STM8 烧录</a>
+    <a href="08-icp-i2c-spi.html"><span class="num">8</span>ICP / I2C / SPI</a>
+    <div class="grp">进阶</div>
+    <a href="09-debug.html"><span class="num">9</span>无线调试与串口</a>
+    <a href="10-mqtt.html"><span class="num">10</span>MQTT 远程控制</a>
+    <div class="grp">维护</div>
+    <a href="11-update.html"><span class="num">11</span>升级与维护</a>
+    <a href="12-faq.html"><span class="num">12</span>常见问题</a>
+  </nav>
+  <div class="side-foot">
+    适用固件 1.12.36 及以上<br>
+    文档更新：2026-11-12
+  </div>
+</aside>
+
+<main class="main">
+<div class="wrap">
+<article>
+
+  <h1>4. 网页端管理</h1>
+  <p class="subtitle">在浏览器里上传、查看、下载、删除固件，以及配置设备。</p>
+
+  <h2 id="open">打开网页端</h2>
+  <ol class="steps">
+    <li>设备进入 <span class="badge">网络</span> → <span class="badge">上传服务</span>，记下屏幕显示的 IP。</li>
+    <li>电脑/手机连接同一个 WiFi，浏览器访问 <code>http://&lt;设备IP&gt;/</code>。</li>
+    <li>看到「设备管理」首页即成功。手机也可以操作，页面自适应窄屏。</li>
+  </ol>
+
+  <div class="note warn">
+    <span class="nt">页面来自 SD 卡</span>
+    从 1.12.x 起，网页页面只从 <code>/WEB/index.html</code> 读取，不再内置在固件里。卡上没有该文件时，浏览器会看到一段“未找到管理页面”的提示。<br>
+    解决：用「芯片库更新」下载 SD 整包，或把 <code>sd_card_out/WEB/index.html</code> 复制到卡的 <code>WEB</code> 目录（见第 11 章）。
+  </div>
+
+  <h2 id="home">首页概览</h2>
+  <p>左侧是常驻导航，右侧是内容区。首页提供 6 个固件入口 + 内存卡 + 设置：</p>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>入口</th><th>SD 目录</th><th>用途</th></tr></thead>
+    <tbody>
+      <tr><td>ESP 固件</td><td><code>/U-BIN</code></td><td>ESP8266/8285/ESP32 固件，支持单文件与多 bin 包</td></tr>
+      <tr><td>ARM 固件</td><td><code>/S-BIN</code></td><td>ARM Cortex-M 固件，一固件一目录（含 <code>.meta</code> 配置）</td></tr>
+      <tr><td>STM8 固件</td><td><code>/S8-BIN</code></td><td>STM8S / STM8L 固件</td></tr>
+      <tr><td>ICP 固件</td><td><code>/N51-BIN</code></td><td>新唐 8051 固件，一固件一目录</td></tr>
+      <tr><td>I2C 固件</td><td><code>/I2C-BIN</code></td><td>24C EEPROM 数据，一固件一目录</td></tr>
+      <tr><td>SPI 固件</td><td><code>/SPI-BIN</code></td><td>25 系列 NOR Flash 数据，一固件一目录</td></tr>
+      <tr><td>内存卡根目录</td><td><code>/</code></td><td>浏览整张卡：U-BIN / S-BIN / WEB / datas / U-DISK…</td></tr>
+      <tr><td>设置</td><td>—</td><td>密码登录、启动页文字、MQTT 服务器</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2 id="list">固件列表</h2>
+  <p>每行显示文件名、大小与次数信息，行尾提供操作链接：</p>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>列 / 操作</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>名称</td><td>文件或包目录名。ESP 的包目录点名称可查看包内清单与地址。</td></tr>
+      <tr><td>大小</td><td>文件字节数；包显示包内文件数与总大小。</td></tr>
+      <tr><td><span class="badge green">剩 12 / 20</span></td><td>次数档案：剩余次数 / 上限，进度条低于 20% 变红</td></tr>
+      <tr><td><span class="badge">不限</span></td><td>档案存在但未设上限</td></tr>
+      <tr><td><span class="badge orange">未登记</span></td><td>该文件还没有次数档案（首次烧录时可能自动建档，取决于类型）</td></tr>
+      <tr><td>下载</td><td>把固件下载回电脑（加密固件下载后仍是加密状态，无法直接使用）</td></tr>
+      <tr><td>信息</td><td>查看固件配置（芯片档案、地址、读保护、UID 编码、滚码等）；ARM/ICP 还可“复核芯片”</td></tr>
+      <tr><td>打开</td><td>进入包目录（多 bin / 一固件一目录）</td></tr>
+      <tr><td>删除</td><td>删除文件或整个包目录。删除前请确认没有正在使用该固件的任务。</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>列表支持搜索与分页（每页最多 8 项），翻页与搜索都会重新向设备请求数据。</p>
+
+  <h2 id="upload">上传固件</h2>
+  <p>点右上角「上传固件」按钮，按类型弹出配置窗口。<b>ESP 固件不能直接拖入</b>，必须在弹窗里选择单 bin / 多 bin / 8266 等类型。</p>
+
+  <h3 id="upload-common">通用规则</h3>
+  <ul>
+    <li>文件为 <code>.bin</code>；HEX 请先转换成 bin（ICP 只支持 bin）。</li>
+    <li><b>固件名称</b>留空 = 用原文件名，扩展名自动保留；名称最多 64 字节，不能以 <code>.</code> 开头，不能包含 <code>/ \ : * ? " &lt; &gt; |</code>。</li>
+    <li><b>包名（目录）</b>留空 = 用固件名；ARM/ICP/I2C/SPI 固定“一固件一目录”，配置存在同名 <code>.meta</code> 里。</li>
+    <li>上传采用 <b>256KB 分块 + 断点重传</b>：单块失败会自动退避重试，只重传该块，不需要从头再来。</li>
+    <li>上传速度受 SD 卡写入速度影响很大；同一张卡不同时刻可能相差数倍，建议使用 Class10 卡。</li>
+  </ul>
+
+  <h3 id="upload-esp">ESP 固件</h3>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>类型</th><th>适用</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>8266 单 bin</td><td>ESP8266 / ESP8285</td><td>Arduino/NodeMCU 产出的 <code>firmware.bin</code>；可勾选 UID 编码（默认写入地址 <code>0x7C000</code>）</td></tr>
+      <tr><td>ESP32 多 bin 包</td><td>ESP32 全系</td><td>按地址逐个上传 bootloader / 分区表 / 应用；包清单存 <code>.bundle.json</code></td></tr>
+      <tr><td>整机镜像</td><td>ESP32</td><td>合并镜像（merged bin），从 0x0 整片写入，自动识别芯片并比对</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>多 bin 包的弹窗里还可以启用<b>滚码</b>（写入递增序列号，成功后自动 +步长）。详细流程见 <a href="05-esp.html">第 5 章</a>。</p>
+
+  <h3 id="upload-arm">ARM 固件</h3>
+  <p>ARM 上传弹窗字段最多，按需填写：</p>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>字段</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>起始地址</td><td>默认 <code>0x08000000</code>；按固件实际链接地址填写</td></tr>
+      <tr><td>目标芯片</td><td>可留空自动识别；也可“型号直达”搜索（如 <code>GD32F103C8T6</code>）或按厂家→系列→档案三级选择。克隆片/非 ST 品牌务必选具体档案</td></tr>
+      <tr><td>选项字节</td><td>按字段设置（看门狗、复位、BOR、用户数据等），或“从样板芯片读取”克隆一份配置</td></tr>
+      <tr><td>读保护</td><td>不设置 / 烧后开启 RDP Level1；可勾选“解除读保护”（★ 整片擦除）</td></tr>
+      <tr><td>写保护</td><td>不修改 / 保持原范围 / 解除全部 / 保护前 N KB；烧录前会自动解除原写保护，烧完再按所选恢复</td></tr>
+      <tr><td>UID 编码</td><td>写入 UB-01 不可逆绑定码：填写入地址 + 12 字符密钥（可随机生成）</td></tr>
+      <tr><td>滚码</td><td>写入递增序列号：地址 + 起始值 + 步长。<span class="badge">预留</span> 截至 1.12.36，ARM 侧尚未在烧录核心落盘，详见第 6 章</td></tr>
+      <tr><td>内存卡加密</td><td>默认勾选：卡上的固件加密并绑定本机，拷走也无法使用</td></tr>
+      <tr><td>下载次数</td><td>0 = 不限制；最大 999999</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>各项的安全含义与固件侧配合方式，见 <a href="06-arm.html">第 6 章</a> 与 <a href="06-arm.html#ub">UB 绑定码</a>。</p>
+
+  <h3 id="upload-others">STM8 / ICP / I2C / SPI</h3>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>类型</th><th>关键配置</th></tr></thead>
+    <tbody>
+      <tr><td>STM8</td><td>目标系列（STM8S/STM8L）、读保护 ROP、解除 ROP、选项字节（地址:值）、UID 编码、滚码、加密/次数</td></tr>
+      <tr><td>ICP（新唐 8051）</td><td>读保护 LOCK、解除锁定、UID 编码、滚码、加密/次数；固定从 APROM 0x0000 烧录</td></tr>
+      <tr><td>I2C EEPROM</td><td>型号（24C01~24C512）、片选 A2A1A0、填充 FF、加密/次数；固定从地址 0 写</td></tr>
+      <tr><td>SPI Flash</td><td>起始地址（4KB 对齐）、擦除方式（范围擦除/整片擦除）、加密/次数</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>详见 <a href="07-stm8.html">第 7 章</a> 与 <a href="08-icp-i2c-spi.html">第 8 章</a>。</p>
+
+  <h2 id="pack">ESP 多 bin 包</h2>
+  <ul>
+    <li>一个包 = <code>/U-BIN/&lt;包名&gt;/</code> 目录 + <code>.bundle.json</code> 清单（记录每个文件的烧录地址与顺序）。</li>
+    <li>列表里包显示为一条（带「包」标记），点名称可查看包内文件、地址与总大小。</li>
+    <li>烧录时设备打开一次连接，按清单逐个文件写入，成功后每个文件各自计次。</li>
+    <li>包内的滚码值保存在 <code>.bundle.json</code> 中，烧录成功后自动递增。</li>
+  </ul>
+
+  <h2 id="disk">内存卡根目录</h2>
+  <p>「内存卡根目录」可以浏览整张 SD 卡，免拔卡管理 <code>U-BIN</code>、<code>S-BIN</code>、<code>WEB</code>、<code>datas</code> 等目录，也可以新建文件夹。需要注意：</p>
+  <ul>
+    <li>直接改动固件目录里的文件，不会自动更新次数档案；建议还是通过对应固件区上传。</li>
+    <li><code>/WEB</code> 里的页面必须带 <code>SD-UI-OVERRIDE</code> 标记才会被设备采用（官方导出的页面自带标记）。</li>
+    <li><code>U-DISK</code> 是通用移动 U 盘区，可存放任意文件，不参与烧录。</li>
+  </ul>
+
+  <h2 id="settings">网页设置</h2>
+
+  <h3 id="pwd">需密码登陆</h3>
+  <ul>
+    <li>开启后，访问网页需要输入密码；密码以 SHA-256 保存，设备不存明文。</li>
+    <li><b>连续输错 3 次</b>会锁定，必须重新上电才能再试。</li>
+    <li>忘记密码只能通过重新烧录固件或恢复配置解决 —— 请务必记牢。</li>
+    <li>开启/修改密码时需要输入原密码（首次开启除外）。</li>
+  </ul>
+
+  <h3 id="splash">启动页文字</h3>
+  <p>修改开机画面底部显示的文字（黑字），默认「烧录器」。最多约 10 个汉字宽，超出自动截断；留空保存 = 恢复默认。保存后<b>下次开机</b>生效。</p>
+
+  <h3 id="mqtt-cfg">MQTT 服务器</h3>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>字段</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>服务器</td><td>broker 的 IP 或域名，如 <code>192.168.1.100</code>；留空保存 = 清除全部配置</td></tr>
+      <tr><td>端口</td><td>默认 1883（明文）；本机不支持 TLS</td></tr>
+      <tr><td>用户名 / 密码</td><td>无验证可留空；密码留空保存 = 保持原密码</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>配置保存在 NVS，断电不丢。修改后设备会立即尝试重连（需停留在 MQTT 控制页）。</p>
+
+  <h2 id="security">安全建议</h2>
+  <div class="note warn">
+    <span class="nt">这几点值得做</span>
+    <ul>
+      <li>在车间/产线使用时开启<b>密码登陆</b>，避免同网段任何人上传或删除固件。</li>
+      <li>对外协/代工厂发固件时，使用<b>内存卡加密 + 下载次数</b>，并先用小批量验证。</li>
+      <li>不要把整张 SD 卡连同未加密固件一起外借；加密固件绑定本机，拷贝无效。</li>
+      <li>网页为明文 HTTP，仅建议在可信局域网使用，不要直接映射到公网。</li>
+    </ul>
+  </div>
+
+  <h2 id="trouble">常见提示</h2>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>现象</th><th>处理</th></tr></thead>
+    <tbody>
+      <tr><td>上传卡住 / 进度不动</td><td>多为 SD 卡写入慢。等待自动重试；仍失败则换卡或格式化（FAT32）。</td></tr>
+      <tr><td>提示“偏移不匹配”</td><td>上一次上传的残留会话未清理；刷新页面重新上传。设备会在 60 秒无活动后自动作废会话。</td></tr>
+      <tr><td>上传成功但列表没有</td><td>刷新页面；确认上传到了正确的固件区（不是内存卡根目录）。</td></tr>
+      <tr><td>页面样式错乱 / 还是旧页面</td><td>页面来自 SD 卡，换一张卡或更新 <code>/WEB/index.html</code>；无标记的旧页面会被忽略。</td></tr>
+      <tr><td>打不开网页</td><td>确认设备停留在「上传服务」页、IP 正确、同一网段、未被 AP 隔离。详见 <a href="12-faq.html">第 12 章</a>。</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <nav class="pager">
+    <a class="prev" href="03-network.html"><small>上一章</small><b>← 3. WiFi 与上传服务</b></a>
+    <a class="next" href="05-esp.html"><small>下一章</small><b>5. ESP 系列烧录 →</b></a>
+  </nav>
+
+  <footer class="site">
+    <span>刺儿头离线烧录器 · 用户使用手册</span>
+    <span>适用固件 1.12.36+</span>
+    <span>更新日期 2026-11-12</span>
+  </footer>
+
+</article>
+
+<nav class="toc" id="pageToc"></nav>
+</div>
+</main>
+</div>
+
+<script src="assets/manual.js"></script>
+</body>
+</html>

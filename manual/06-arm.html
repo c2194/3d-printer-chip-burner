@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARM Cortex-M 烧录 · 刺儿头用户手册</title>
+<link rel="stylesheet" href="assets/manual.css">
+<script>try{var t=localStorage.getItem('manual-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body data-page="06">
+
+<header class="topbar">
+  <button class="hamb" id="hamb" aria-label="打开目录">☰</button>
+  <a class="tb-title" href="index.html">刺儿头用户手册</a>
+  <span class="tb-crumb">ARM Cortex-M 烧录</span>
+  <span class="tb-spacer"></span>
+  <span class="tb-version">固件 ≥ 1.12.36</span>
+  <button class="tb-theme" id="themeBtn" title="切换主题">◐</button>
+</header>
+
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+  <div class="side-brand">
+    <span class="logo">2BZ</span>
+    <div><b>刺儿头离线烧录器</b><small>用户使用手册</small></div>
+  </div>
+  <nav class="side-nav">
+    <div class="grp">开始</div>
+    <a href="index.html"><span class="num">·</span>快速上手</a>
+    <a href="01-hardware.html"><span class="num">1</span>硬件与接线</a>
+    <a href="02-basic.html"><span class="num">2</span>按键与屏幕</a>
+    <a href="03-network.html"><span class="num">3</span>WiFi 与上传服务</a>
+    <div class="grp">日常使用</div>
+    <a href="04-web.html"><span class="num">4</span>网页端管理</a>
+    <a href="05-esp.html"><span class="num">5</span>ESP 系列烧录</a>
+    <a class="on" href="06-arm.html"><span class="num">6</span>ARM Cortex-M 烧录</a>
+    <a href="07-stm8.html"><span class="num">7</span>STM8 烧录</a>
+    <a href="08-icp-i2c-spi.html"><span class="num">8</span>ICP / I2C / SPI</a>
+    <div class="grp">进阶</div>
+    <a href="09-debug.html"><span class="num">9</span>无线调试与串口</a>
+    <a href="10-mqtt.html"><span class="num">10</span>MQTT 远程控制</a>
+    <div class="grp">维护</div>
+    <a href="11-update.html"><span class="num">11</span>升级与维护</a>
+    <a href="12-faq.html"><span class="num">12</span>常见问题</a>
+  </nav>
+  <div class="side-foot">
+    适用固件 1.12.36 及以上<br>
+    文档更新：2026-11-12
+  </div>
+</aside>
+
+<main class="main">
+<div class="wrap">
+<article>
+
+  <h1>6. ARM Cortex-M 烧录</h1>
+  <p class="subtitle">SWD 脱机烧录：25 家厂商、471 个系列、1549 个烧录档，支持选项字节、读保护与 UID 绑定。</p>
+
+  <h2 id="support">支持范围</h2>
+  <p>内置芯片档案库覆盖 25 家 ARM Cortex-M 厂商。常用厂商概览（完整清单见 <code>doc/supported-vendors.md</code>）：</p>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>厂商</th><th>系列数</th><th>覆盖示例</th></tr></thead>
+    <tbody>
+      <tr><td>新唐 Nuvoton</td><td>90</td><td>M051、NUC029/100/120/131/400、M0/M23/M33/M4/M7、Nano、U5</td></tr>
+      <tr><td>意法 ST</td><td>25</td><td>STM32 C0/F0/F1/F2/F3/F4/F7/G0/G4/H5/H7/L0/L1/L4/L5/U0/U3/U5/WB/WL</td></tr>
+      <tr><td>普冉 Puya</td><td>54</td><td>PY32F0/F4/E4/L0/M/T0 系列</td></tr>
+      <tr><td>瑞萨 Renesas</td><td>40</td><td>RA0/RA2/RA4/RA6/RA8</td></tr>
+      <tr><td>微芯 Microchip</td><td>45</td><td>SAMD/D/C/L/E/S/V/G/R、PIC32</td></tr>
+      <tr><td>雅特力 ArteryTek</td><td>21</td><td>AT32F403A/407/435/437/455/457/F421/F490 等</td></tr>
+      <tr><td>兆易 GigaDevice</td><td>12</td><td>GD32F10x/F30x/F4xx/E10x/E23x/L23x</td></tr>
+      <tr><td>极海 Geehy</td><td>15</td><td>APM32F0/F1/F4/E、G32 系列</td></tr>
+      <tr><td>国民技术 NSING</td><td>14</td><td>N32G031/G401/G430/G45x/H47x/L40x</td></tr>
+      <tr><td>航顺 HKMicroChip</td><td>6</td><td>HK32F030M/F0xx/F1xx/F39A/L0xx</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>支持“型号直达”：在网页上传时直接输入丝印型号（如 <code>STM32F103C8T6</code>、<code>GD32F103C8T6</code>、<code>APM32F103C8T6</code>、<code>CKS32F103C8T6</code>）搜索档案。</p>
+
+  <div class="note info">
+    <span class="nt">可按需扩展</span>
+    任意 Cortex-M 芯片只要厂商提供 Keil/IAR 的 DFP（内含 FLM 算法），都可通过 <code>pdsc_probe → gen_models → gen_chip</code> 转档入库，无需改固件。芯片库也可通过「芯片库更新」独立升级。
+  </div>
+
+  <h2 id="wiring">接线（SWD）</h2>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>本机</th><th>目标</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>端子 3（D3，SWCLK）</td><td>SWCLK / CLK</td><td>推挽输出，空闲低</td></tr>
+      <tr><td>端子 2（D2，SWDIO）</td><td>SWDIO / DIO</td><td>开漏 + 内部上拉，双向</td></tr>
+      <tr><td>端子 5（D5，NRST）</td><td>NRST（可选）</td><td>经 S8050 反相；热连时可只接 CLK/DIO</td></tr>
+      <tr><td>端子 1 / 4</td><td>3V3 / GND</td><td>供电与共地</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note warn">
+    <span class="nt">热连与冷连</span>
+    目标已经在运行时，SWD 可以“热连”（只接 CLK/DIO/电源地）。如果目标被设置为低功耗、时钟关闭、或固件把 SWD 引脚复用掉，建议同时接 NRST，让设备复位后立即接管。
+  </div>
+
+  <h2 id="upload">上传固件与配置</h2>
+  <p>网页端「ARM 固件」区 → 上传，弹窗字段如下：</p>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>字段</th><th>规则 / 说明</th></tr></thead>
+    <tbody>
+      <tr><td>固件文件</td><td>支持 <code>.bin</code>；HEX 请先转换</td></tr>
+      <tr><td>固件名称</td><td>留空用原文件名；扩展名自动保留</td></tr>
+      <tr><td>包名（目录）</td><td>留空用固件名；固定“一固件一目录”</td></tr>
+      <tr><td>起始地址</td><td>默认 <code>0x08000000</code>，按固件链接地址填写</td></tr>
+      <tr><td>型号直达</td><td>输入丝印型号搜索；搜不到再逐级选择</td></tr>
+      <tr><td>目标芯片</td><td>可留空自动识别（按 DEV_ID 查表）；克隆片/其他品牌请选具体档案</td></tr>
+      <tr><td>选项字节</td><td>按字段设置，或“从样板芯片读取”克隆配置</td></tr>
+      <tr><td>读保护 / 解除读保护</td><td>烧后开启 RDP Level1；解除会整片擦除（Level2 不可解除）</td></tr>
+      <tr><td>写保护</td><td>不修改 / 保持原范围 / 解除全部 / 保护前 N KB</td></tr>
+      <tr><td>UID 编码</td><td>UB-01 绑定码 + 写入地址 + 12 字符密钥</td></tr>
+      <tr><td>内存卡加密 / 下载次数</td><td>默认加密；次数 0 = 不限，最大 999999</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3 id="chip">芯片档案与自动识别</h3>
+  <ul>
+    <li><b>自动识别</b>：按目标 DEV_ID 查内置表，常见 STM32 体验不变。DEV_ID 只反映内核/系列，克隆厂会共用同一个 ID，因此不能靠它区分厂家。</li>
+    <li><b>指定档案</b>：克隆片、非 ST 品牌、特殊容量，必须选到具体 <code>.chip</code> 档案。档案决定 Flash 容量、页大小、擦写算法与选项字节布局。</li>
+    <li>档案文件来自 SD 卡 <code>/S-CHIP</code>；可用「芯片库更新」整包升级。</li>
+  </ul>
+
+  <div class="note warn">
+    <span class="nt">选错档案的后果</span>
+    可能擦错扇区、写入失败，或在选项字节阶段写错位。第一次使用某个型号时，建议先拿一片空白/可报废的芯片验证，再上批量。
+  </div>
+
+  <h2 id="screen">屏幕烧录流程</h2>
+  <ol class="steps">
+    <li><b>功能页选择「ARM烧录」</b>按 <kbd>中</kbd> 进入固件列表。</li>
+    <li><b>选择固件</b>按上传时间倒序；一固件一目录。</li>
+    <li><b>确认页</b>显示文件名、芯片档案/次数、大小；底部两键：<code>&lt;烧录</code>、<code>返回&gt;</code>（ARM 没有自动模式）。</li>
+    <li><b>开始烧录</b>设备依次执行：档案闸门 → SHA-256 预校验 → SWD 连接识别 → 擦除 → 写入 → 校验 → 数据区（UB）→ 选项字节/读保护。</li>
+    <li><b>结果</b>成功计次并响上行音；失败显示原因，不扣次数。</li>
+  </ol>
+
+  <h2 id="security">选项字节、读保护与写保护</h2>
+
+  <h3 id="ob">选项字节</h3>
+  <ul>
+    <li>按所选芯片档案向设备请求字段表，只列出该芯片支持的项（看门狗、复位行为、BOR 阈值、用户数据等）。</li>
+    <li>“从样板芯片读取”会用 SWD 读出一块已配置好的样板，把值填入表单（含写保护，不含读保护）。</li>
+    <li>烧录流程固定为：擦除 → 写固件 → 校验 → <b>最后</b>写选项字节 → 回读确认。选“不修改”会保持芯片原值；与当前值一致则自动跳过。</li>
+  </ul>
+
+  <h3 id="rdp">读保护（RDP）</h3>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>等级</th><th>效果</th><th>能否解除</th></tr></thead>
+    <tbody>
+      <tr><td>Level 0</td><td>未保护，SWD 可读写</td><td>—</td></tr>
+      <tr><td>Level 1</td><td>禁止 SWD 读出 Flash；调试口受限</td><td>可解除，但<b>整片擦除</b></td></tr>
+      <tr><td>Level 2</td><td>永久保护（部分型号）</td><td><b>不可解除</b>，芯片报废级</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>网页弹窗只提供 Level 1（烧后开启）。勾选“解除读保护”会在烧录前先解除（整片擦除），适用于返修/返工片。</p>
+  <div class="note danger">
+    <span class="nt">量产前请确认</span>
+    RDP Level1 生效后，SWD 通常无法再读出 Flash，重新烧录也必须先整片擦除。请确保固件已经验证通过、且你有可回退的版本与升级通道，再开启读保护。
+  </div>
+
+  <h3 id="wrp">写保护</h3>
+  <ul>
+    <li>写保护用于防止程序区被误擦写；烧录前设备会自动解除已有写保护（否则无法擦写），烧完再按所选方式设置。</li>
+    <li>“保持原范围”= 烧前读出、烧后恢复；“保护前 N KB”= 从 Flash 起始保护 N KB（按档案页大小向上取整）；“解除全部”= 烧完不再保护。</li>
+    <li>写保护与读保护相互独立，可按需组合。</li>
+  </ul>
+
+  <h2 id="ub">UID 绑定码（UB-01）</h2>
+  <p>烧录时读取目标芯片的 96 位 UID，按 UB-01 算法算出 8 字节绑定码，写入你指定的 Flash 保留地址。目标固件启动时按同一规格复算比对，不符则拒绝正常功能 —— 用于挡住“整片拷贝到新片”。</p>
+
+  <h3 id="ub-rules">写入规则</h3>
+  <ul>
+    <li>写入块 16 字节：<code>"UB01"</code>(4) + <code>0x01</code>(1) + <code>00 00 00</code>(3) + code(8)。</li>
+    <li>地址至少 8 字节对齐，建议 16 字节对齐或取末页起始；地址所在页不得落在固件覆盖范围内（设备会校验）。</li>
+    <li>密钥为恰好 12 字节可见 ASCII（<code>0x21–0x7E</code>，不含空格），请使用随机生成，不要用重复/连号/纯数字。</li>
+    <li>ESP8266/8285 单 bin 包用目标 MAC 补 6 个 <code>0x00</code> 作为 UID；ESP32 多 bin 包不提供 UID 编码。</li>
+  </ul>
+
+  <h3 id="ub-vectors">官方测试向量</h3>
+  <p>移植固件侧算法后，先用这 3 组向量自检，再上机：</p>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>#</th><th>KEY</th><th>UID（12 字节）</th><th>code</th></tr></thead>
+    <tbody>
+      <tr><td>V1</td><td><code>AAAAAAAAAAAA</code></td><td><code>000000000000000000000000</code></td><td><code>f31be8a6e0976218</code></td></tr>
+      <tr><td>V2</td><td><code>123456789012</code></td><td><code>ffffffffffffffffffffffff</code></td><td><code>36fac7ff304ce8d1</code></td></tr>
+      <tr><td>V3</td><td><code>TESTKEY12345</code></td><td><code>00112233445566778899aabb</code></td><td><code>5538dc402bbcd339</code></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>算法由两个公开标准件组成：FNV-1a-32 与 MurmurHash3 fmix32。完整规格与固件侧实现建议见 <code>doc/fw-anti-clone-guide.md</code>。</p>
+
+  <div class="note warn">
+    <span class="nt">诚实边界</span>
+    UB-01 是“绑定防呆”，不是密码学防护：固件一旦被完整提取，攻击者可以为新芯片重算绑定值。真正的一号防线是 <b>读保护（RDP）</b>；UB-01 的作用是让“整片拷贝”失效，并抬高重绑定的成本。
+  </div>
+
+  <h2 id="rollcode">滚码（序列号）说明</h2>
+  <div class="note info">
+    <span class="nt">当前实现状态</span>
+    网页上传表单为 ARM 提供了「滚码」配置项（地址 / 起始值 / 步长），但截至固件 1.12.36，ARM 烧录核心只写入 UB-01 绑定码，滚码尚未在 ARM 侧落盘；STM8 与 ICP 侧已实现。<br>
+    需要 ARM 产线序列号时，建议：① 用 UB-01 绑定码做唯一标识；② 或把序列号烧进固件镜像（产线生成）；③ 关注后续固件版本的滚码支持。
+  </div>
+
+  <h2 id="counts">加密与次数限制</h2>
+  <ul>
+    <li><b>内存卡加密</b>：上传时默认勾选，固件在卡上以加密形式保存并绑定本机；把卡拔走拷到别处也无法使用。</li>
+    <li><b>下载次数</b>：0 = 不限；设置后每次成功烧录计 1 次，用尽后拒绝烧录。失败不计次。</li>
+    <li>次数与加密信息记录在设备的档案区，与包目录名绑定；<b>改名或复制文件会失去档案</b>，从而被拒绝烧录。</li>
+  </ul>
+
+  <h2 id="errors">常见失败原因</h2>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>提示</th><th>原因 / 处理</th></tr></thead>
+    <tbody>
+      <tr><td>连接失败</td><td>SWDIO/SWCLK 接反、未共地、目标未上电；或目标固件关闭了 SWD 引脚 → 接 NRST 复位后再试</td></tr>
+      <tr><td>固件错误</td><td>无档案（直接拷入卡的文件）、文件被替换/损坏、SHA-256 不符 → 重新通过网页上传</td></tr>
+      <tr><td>次数已用完</td><td>重新上传并设置新次数</td></tr>
+      <tr><td>XXX 暂不支持烧录</td><td>芯片无内置算法且未指定芯片档案 → 上传时选具体 <code>.chip</code> 档案</td></tr>
+      <tr><td>读保护失败 / 选项字节失败</td><td>该芯片的选项字节实现不完整或目标异常；先用“从样板芯片读取/复核芯片”确认连接与档案</td></tr>
+      <tr><td>解除读保护失败</td><td>目标为 Level 2（不可解除），或芯片不支持在线解除</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <nav class="pager">
+    <a class="prev" href="05-esp.html"><small>上一章</small><b>← 5. ESP 系列烧录</b></a>
+    <a class="next" href="07-stm8.html"><small>下一章</small><b>7. STM8 烧录 →</b></a>
+  </nav>
+
+  <footer class="site">
+    <span>刺儿头离线烧录器 · 用户使用手册</span>
+    <span>适用固件 1.12.36+</span>
+    <span>更新日期 2026-11-12</span>
+  </footer>
+
+</article>
+
+<nav class="toc" id="pageToc"></nav>
+</div>
+</main>
+</div>
+
+<script src="assets/manual.js"></script>
+</body>
+</html>
