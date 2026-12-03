@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MQTT 远程控制 · 刺儿头用户手册</title>
-<link rel="stylesheet" href="assets/manual.css">
+<link rel="stylesheet" href="assets/manual.css?v=4">
 <script>try{var t=localStorage.getItem('manual-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
 </head>
 <body data-page="10">
@@ -42,6 +42,8 @@
     <div class="grp">维护</div>
     <a href="11-update.html"><span class="num">11</span>升级与维护</a>
     <a href="12-faq.html"><span class="num">12</span>常见问题</a>
+    <div class="grp">产线扩展</div>
+    <a href="13-3dprint.html"><span class="num">13</span>3D 打印机自动烧录</a>
   </nav>
   <div class="side-foot">
     适用固件 1.12.36 及以上<br>
@@ -115,7 +117,7 @@
       <tr><td><code>esp-list</code> <code>arm-list</code> <code>s8-list</code> <code>n51-list</code> <code>i2c-list</code> <code>spi-list</code></td><td>同步</td><td>列出 SD 卡里对应类型的固件（每页 10 条）</td></tr>
       <tr><td><code>esp-info</code> <code>arm-info</code> <code>s8-info</code> <code>n51-info</code> <code>i2c-info</code> <code>spi-info</code></td><td>同步</td><td>探测目标芯片（ESP 1~2 秒，其余 ≤约 3 秒）</td></tr>
       <tr><td><code>esp-write</code> <code>arm-write</code> <code>s8-write</code> <code>n51-write</code> <code>i2c-write</code> <code>spi-write</code></td><td><b>异步</b></td><td>下发烧录任务；进度/终态用同一 <code>rid</code> 回包</td></tr>
-      <tr><td><code>job-begin</code> / <code>job-chunk</code> / <code>job-end</code> / <code>job-get</code></td><td>同步</td><td>3D 打印自动烧录任务文件的上传/读取</td></tr>
+      <tr><td><code>job-begin</code> / <code>job-chunk</code> / <code>job-end</code> / <code>job-get</code></td><td>同步</td><td>3D 打印自动烧录任务文件的上传/读取（见 <a href="13-3dprint.html">第 13 章</a>）</td></tr>
     </tbody>
   </table>
   </div>
@@ -124,7 +126,7 @@
 
   <h3 id="ex-status">查询状态</h3>
   <pre><code>→ {"C":"status","rid":"1"}
-← {"ID":"0AbCdEfGh","rid":"1","C":"status","busy":0,"queued":0,"op":"",
+← {"ID":"0rwGZWXI4","rid":"1","C":"status","busy":0,"queued":0,"op":"",
    "firmware":"","pct":0,"last":"done","lastFw":"demo.bin","lastErr":"",
    "ver":"1.12.36"}</code></pre>
 
@@ -161,7 +163,7 @@
   <pre><code>import json, queue, time, uuid
 import paho.mqtt.client as mqtt   # pip install paho-mqtt
 
-HOST, DEV, USER, PWD = "192.168.1.10", "0AbCdEfGh", "user", "pass"
+HOST, DEV, USER, PWD = "192.168.1.10", "0rwGZWXI4", "user", "pass"
 
 waiters = {}
 cli = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2,

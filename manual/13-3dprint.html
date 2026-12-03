@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D 打印机自动烧录 · 刺儿头用户手册</title>
+<link rel="stylesheet" href="assets/manual.css?v=4">
+<script>try{var t=localStorage.getItem('manual-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body data-page="13">
+
+<header class="topbar">
+  <button class="hamb" id="hamb" aria-label="打开目录">☰</button>
+  <a class="tb-title" href="index.html">刺儿头用户手册</a>
+  <span class="tb-crumb">3D 打印机自动烧录</span>
+  <span class="tb-spacer"></span>
+  <span class="tb-version">固件 ≥ 1.12.36</span>
+  <button class="tb-theme" id="themeBtn" title="切换主题">◐</button>
+</header>
+
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+  <div class="side-brand">
+    <span class="logo">2BZ</span>
+    <div><b>刺儿头离线烧录器</b><small>用户使用手册</small></div>
+  </div>
+  <nav class="side-nav">
+    <div class="grp">开始</div>
+    <a href="index.html"><span class="num">·</span>快速上手</a>
+    <a href="01-hardware.html"><span class="num">1</span>硬件与接线</a>
+    <a href="02-basic.html"><span class="num">2</span>按键与屏幕</a>
+    <a href="03-network.html"><span class="num">3</span>WiFi 与上传服务</a>
+    <div class="grp">日常使用</div>
+    <a href="04-web.html"><span class="num">4</span>网页端管理</a>
+    <a href="05-esp.html"><span class="num">5</span>ESP 系列烧录</a>
+    <a href="06-arm.html"><span class="num">6</span>ARM Cortex-M 烧录</a>
+    <a href="07-stm8.html"><span class="num">7</span>STM8 烧录</a>
+    <a href="08-icp-i2c-spi.html"><span class="num">8</span>ICP / I2C / SPI</a>
+    <div class="grp">进阶</div>
+    <a href="09-debug.html"><span class="num">9</span>无线调试与串口</a>
+    <a href="10-mqtt.html"><span class="num">10</span>MQTT 远程控制</a>
+    <div class="grp">维护</div>
+    <a href="11-update.html"><span class="num">11</span>升级与维护</a>
+    <a href="12-faq.html"><span class="num">12</span>常见问题</a>
+    <div class="grp">产线扩展</div>
+    <a class="on" href="13-3dprint.html"><span class="num">13</span>3D 打印机自动烧录</a>
+  </nav>
+  <div class="side-foot">
+    适用固件 1.12.36 及以上<br>
+    文档更新：2026-12-02
+  </div>
+</aside>
+
+<main class="main">
+<div class="wrap">
+<article>
+
+  <h1>13. 3D 打印机自动烧录</h1>
+  <p class="subtitle">把拓竹 Bambu Lab A1 的 X/Y 轴当作“机械手”：烧录器与探针绑在打印头上，在一整块拼板的每个小板上逐个下压、识别、烧录，全程无需人手。</p>
+
+  <div class="note info">
+    <span class="nt">开源配套程序</span>
+    电脑端的路径规划程序（Python + Flask + MQTT）开源在
+    <a href="https://github.com/c2194/3d-printer-chip-burner/" target="_blank" rel="noopener">github.com/c2194/3d-printer-chip-burner</a>，本章介绍如何下载、运行和设置。烧录器设备端固件不在该仓库内，已内置自动烧录功能。
+  </div>
+
+  <h2 id="what">它是怎么工作的</h2>
+  <ul>
+    <li><b>电脑</b>上运行规划程序（<code>3dprint/planner_app.py</code>），浏览器里完成设置：选烧录器与固件、连打印机、描述拼板、对准触点。</li>
+    <li>程序内置一个 <b>MQTT broker</b>（端口 1883），<b>烧录器</b>和程序都连到它；程序通过 MQTT 向烧录器发 <code>*-info</code> / <code>*-write</code> 命令（见 <a href="10-mqtt.html">第 10 章</a>）。</li>
+    <li>程序通过 <b>局域网 MQTT</b>（8883 + TLS）向<b>打印机</b>下发 G-code，移动 X/Y/Z，到位用时间估算（A1 不上报实时坐标）。</li>
+    <li>对准后，程序把“零点、压紧高度、抬升高度、步距、行列数、打印机连接信息”写成与固件同名的 <b>.job 任务文件</b>存到 SD 卡。此后<b>不开电脑</b>，也可在烧录器上直接启动 3D 自动烧录（见 <a href="#device">在烧录器上直接运行</a>）。</li>
+  </ul>
+
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>项目</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>打印机</td><td>目前仅支持拓竹 <b>A1</b>（需开启局域网模式 + 开发者模式）</td></tr>
+      <tr><td>目标芯片</td><td><b>ESP</b> 系列与 <b>ARM</b> Cortex-M；STM8 暂未支持</td></tr>
+      <tr><td>拼板规模</td><td>电脑端最多 50×50；烧录器端单次最多 256 块小板</td></tr>
+      <tr><td>行程范围</td><td>X / Y / Z 均限定 0 ~ 256 mm；任一小板超出会被拒绝</td></tr>
+      <tr><td>烧录顺序</td><td>蛇形：第 1 行左→右，第 2 行右→左，依次往复</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="note warn">
+    <span class="nt">安全提示</span>
+    打印头会自动高速移动并下压。归零、移动、遍历、批量烧录期间，<b>不要把手伸入打印机行程内</b>，并确认拼板与夹具已牢固固定、行程内无障碍。
+  </div>
+
+  <h2 id="prepare">准备工作</h2>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>准备项</th><th>要求</th></tr></thead>
+    <tbody>
+      <tr><td>网络</td><td>电脑、烧录器、打印机处于<b>同一局域网</b>（避开“AP 隔离”）</td></tr>
+      <tr><td>电脑</td><td>已装 Python 3（建议 3.10 及以上）与 pip；Windows 防火墙需允许 Python 的专用网络入站（烧录器要连电脑的 1883 端口）</td></tr>
+      <tr><td>烧录器</td><td>固件 ≥ 1.12.36；已配好 WiFi（<a href="03-network.html">第 3 章</a>）；目标固件已上传到 SD 卡（ESP → <code>/U-BIN</code>，ARM → <code>/S-BIN</code>）</td></tr>
+      <tr><td>打印机</td><td>拓竹 A1，开启<b>局域网模式</b>与<b>开发者模式</b>；记下<b>访问码</b>、<b>IP</b>、<b>序列号</b></td></tr>
+      <tr><td>夹具</td><td>能把烧录器与探针牢固绑到打印头上；探针建议带<b>弹簧浮动</b>，下压时有缓冲（A1 定位精度约 0.1 mm 级）</td></tr>
+      <tr><td>拼板</td><td>小板排列整齐、间距均匀，每块小板上有对应的烧录触点；整体摆正（与 X/Y 轴平行）并固定在热床上</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>接线对应关系与目标板供电方式按目标芯片类型照<a href="01-hardware.html">第 1 章</a>处理：探针要把目标板的触点引到烧录器端子（D2 / D3 / D5 / D6）。</p>
+
+  <h3 id="prn-info">在打印机上查找访问码、IP、序列号</h3>
+  <ul>
+    <li><b>访问码 / IP</b>：打印机屏幕 设置 → 局域网模式，开启后页面上显示。</li>
+    <li><b>序列号</b>：打印机屏幕 设置 → 设备。</li>
+    <li>规划程序的打印机设置窗口里有“如何查找序列号 / 局域网 IP / MQTT 密码？”教程视频，可直接点开观看。</li>
+  </ul>
+
+  <h2 id="download">第一步：下载程序</h2>
+  <ol class="steps">
+    <li>
+      <b>获取代码</b>
+      打开 <a href="https://github.com/c2194/3d-printer-chip-burner/" target="_blank" rel="noopener">github.com/c2194/3d-printer-chip-burner</a>，任选一种方式：
+      <ul>
+        <li>页面右上角 <span class="badge">Code</span> → <span class="badge">Download ZIP</span>，解压；</li>
+        <li>或用 git：<code>git clone https://github.com/c2194/3d-printer-chip-burner.git</code></li>
+      </ul>
+    </li>
+    <li>
+      <b>只需要其中的 <code>3dprint</code> 目录</b>
+      仓库里的 <code>manual</code> 是本手册，可忽略。把 <code>3dprint</code> 目录放到方便的位置（路径里尽量不含空格与特殊字符）。
+    </li>
+    <li>
+      <b>安装依赖</b>
+      在 <code>3dprint</code> 目录打开终端（Windows 可在资源管理器地址栏输入 <code>cmd</code> 回车）：
+<pre><code>pip install -r requirements.txt</code></pre>
+      依赖为 <code>flask</code>、<code>paho-mqtt</code>、<code>amqtt</code>（内置 broker 用）。
+    </li>
+  </ol>
+
+  <h2 id="run">第二步：运行程序</h2>
+<pre><code>python planner_app.py</code></pre>
+  <p>启动后终端会显示“路径规划服务启动”，并尝试拉起内置 broker。然后用浏览器打开：</p>
+<pre><code>http://127.0.0.1:5000</code></pre>
+  <div class="note warn">
+    <span class="nt">内置 broker 需要先设置账号</span>
+    内置 broker 监听 <code>0.0.0.0:1883</code>，账号来自同目录的 <code>mqtt_passwd</code>。<b>首次运行没有该文件时 broker 不会启动</b>，终端会提示“[BROKER] 未启动”。在下一步的「MQTT 设备」窗口里保存用户名和密码即可自动生成并重启 broker。若 1883 端口已被其他 broker（如 Mosquitto）占用，程序会直接复用，此时不需要 <code>mqtt_passwd</code>。
+  </div>
+  <p>页面顶部是四个步骤卡片：<span class="badge">① 连接烧录器</span> → <span class="badge">② 连接 3D 打印机</span> → <span class="badge">③ 创建动作路径</span> → <span class="badge">④ 自动烧录/存储</span>。右下角有一个小按钮「MQTT 设备」，用于设置服务器。</p>
+
+  <h2 id="mqtt">第三步：让烧录器连上电脑的 broker</h2>
+  <ol class="steps">
+    <li>
+      <b>查出电脑的局域网 IP</b>
+      终端运行 <code>ipconfig</code>（macOS / Linux 用 <code>ifconfig</code> 或 <code>ip a</code>），记下 IPv4 地址，如 <code>192.168.31.100</code>。
+    </li>
+    <li>
+      <b>在规划页设置 MQTT</b>
+      点击页面右下角「MQTT 设备」：填写 <b>broker 地址</b>（电脑的局域网 IP）、端口 <code>1883</code>、<b>用户名</b>、<b>密码</b>，点「保存并连接」。状态变为“已连接”即成功。账号会同步写入 <code>mqtt_passwd</code> 并重启内置 broker。
+      <br>相关设置保存在 <code>mqtt_config.json</code>，请勿提交到公开仓库。
+    </li>
+    <li>
+      <b>在烧录器网页里填同样的服务器</b>
+      烧录器网页端 → 设置 → MQTT 服务器（见 <a href="04-web.html#mqtt-cfg">第 4 章</a>）：地址、端口、用户名、密码<b>与上一步完全一致</b>，保存。
+    </li>
+    <li>
+      <b>让烧录器上线</b>
+      烧录器屏幕进入 网络 → <span class="badge">MQTT控制</span>，等待显示绿色「已连接到」，并<b>停在这个页面</b>。
+    </li>
+  </ol>
+  <div class="note danger">
+    <span class="nt">仅限可信局域网</span>
+    内置 broker 监听所有网卡，请设置强密码，<b>不要把 1883 端口映射到公网</b>。
+  </div>
+
+  <h2 id="steps">第四步：在网页里完成设置</h2>
+
+  <h3 id="s1">① 连接烧录器并选固件</h3>
+  <p>页面打开会自动弹出「选择烧录器和固件」窗口（也可点步骤卡片 ① 重新打开）。</p>
+  <ol>
+    <li>确认烧录器已上电并停在 MQTT控制 页，点「读取烧录器」。程序会自动寻找设备，<b>最长约 45 秒</b>；只找到一台时自动选中，多台时点选。找不到时窗口会给出原因提示（见本章排错）。</li>
+    <li>在「烧录什么固件？」里选类型：<span class="badge">ESP</span> 或 <span class="badge">ARM</span>（STM8 暂未支持）。</li>
+    <li>从列表里点选要批量烧录的固件，列表较长时点「加载更多」。固件需已在 SD 卡里。</li>
+    <li>程序会读取<b>该固件已存储的设置</b>（.job）：
+      <ul>
+        <li><b>读到</b>：显示零触点、压紧高度、抬升高度、步距、板阵，并用其中的打印机信息<b>自动连接打印机</b>、自动建好目标板，作为后续默认值；</li>
+        <li><b>没读到</b>（第一次用）：提示“该固件还没有存储设置”，后面手动设置即可。</li>
+      </ul>
+    </li>
+    <li>点「下一步」。若想完全手动，可点「跳过，手动设置」。</li>
+  </ol>
+
+  <h3 id="s2">② 连接 3D 打印机</h3>
+  <p>如果上一步已自动连上打印机，可跳过本步。否则点步骤卡片 ②：</p>
+  <ol>
+    <li>类型选「拓竹 A1」。</li>
+    <li>填写 <b>密码</b>（局域网模式页的访问码，6~12 位数字）、<b>IP</b>、<b>序列号</b>。</li>
+    <li>点「确定」，约 8 秒内出现“已连接”即成功；失败请检查电脑与打印机是否在同一内网及三项信息是否填对。</li>
+  </ol>
+  <p>打印机信息会保存为 <code>printer_config.json</code>（含访问码，请勿公开）。</p>
+
+  <h3 id="s3">③ 创建动作路径：目标板与板间距</h3>
+  <ol>
+    <li>点步骤卡片 ③ →「请输入小板数量」：填 <b>横向</b>（列数）与 <b>纵向</b>（行数），各 1~50，点「确定」。</li>
+    <li>中间会画出目标板矩阵，每块小板上有 4 个示意触点，编号 #1、#2… 按行排列。</li>
+    <li><b>输入板间距</b>：矩阵上有红色闪烁的虚线与标签。<b>先点横向</b>那条，输入相邻两块小板的横向间距（mm），确定后再出现<b>纵向</b>那条，同样输入。红线停止闪烁表示已录入。</li>
+    <li>两个方向都录入后，步骤卡片 ③ 显示“可对接”；也可点板头上的「小板对位」按钮进入对接。「修改」按钮可改行列数，右键点卡片 ③ 可重建目标板。</li>
+  </ol>
+  <p>这里的间距只用作步距的<b>初始参考值</b>，最终以后面“1# 与 N# 两个板位”算出的步距为准。</p>
+
+  <h3 id="s4">③ 续：对接触点（最关键的一步）</h3>
+  <p>板间距录入完成后，点步骤卡片 ③（或「小板对位」）打开「对接触点」窗口，按提示依次完成：</p>
+
+  <ol class="steps">
+    <li>
+      <b>打印机坐标归零</b>
+      点「打印机坐标归零」，打印机执行 <code>G28</code>。窗口提示“归零中”，等<b>打印头完全停止</b>后点「停止运动后 点击我」。若打印机刚归零过，也可点「跳过」。
+      <br>随后打印头先抬到 Z 120 mm、再移到 X 20 / Y 20，再次等其停稳后点「停止运动后 点击我」。
+    </li>
+    <li>
+      <b>绑上烧录器和探针</b>
+      按窗口提示把烧录器与探针<b>捆绑到打印头</b>上；烧录器保持上电并停在 MQTT控制 页。绑好后点「已捆绑好，下一步」。
+    </li>
+    <li>
+      <b>手动微调到 1 号板触点</b>
+      进入微调面板，用方向键把探针对准 <b>#1 号板</b>的触点：
+      <ul>
+        <li><b>移动距离</b>：0.5 / 1 / 5 / 10 mm 任选，点 X± / Y± / Z± 按钮点动。越接近目标越要用小步长。</li>
+        <li><b>坐标输入</b>：也可直接填 X / Y / Z 后点「确定」。程序会<b>先抬高 Z 再平移 XY 再降到目标 Z</b>，避免拖刮板子。</li>
+        <li><b>Z 抬升</b>：换位时抬起的高度，默认 20 mm。</li>
+      </ul>
+      探针刚好接触触点时，点「<b>1#板位 确定已对准触点</b>」，程序记录此位置为<b>零触点</b>。
+    </li>
+    <li>
+      <b>设置压紧高度，试压</b>
+      「压紧高度」默认 <b>1.8 mm</b>：探针接触触点后再向下压的行程，让弹簧探针充分接触。点「下压」可试压（仅当当前 Z 等于已记录的触点 Z 时可点）；压到位后探针应稳定接触、板子不被顶起。
+    </li>
+    <li>
+      <b>用对角板位校准步距</b>
+      点「<b>N#对角板位</b>」（N 为总块数）：程序按步距估算位置移过去，再次微调到<b>最后一块小板</b>的触点，点「N#板位 确定已对准触点」。
+      两个点都确定后，程序按 <b>步距 = (N#位置 − 1#位置) ÷ (块数 − 1)</b> 自动算出「小板步距」X / Y，并显示在面板中。
+      <br>「1#板位」按钮可随时回到零触点重新微调。
+    </li>
+    <li>
+      <b>检查与试跑</b>
+      <ul>
+        <li>「遍历所有触点」：按蛇形顺序逐个移到每块小板并下压、停留 1 秒，肉眼确认每个点都对准，可随时点「停止遍历」。</li>
+        <li>「下一小板」：单步移到下一块，便于逐块检查。</li>
+        <li>「获取芯片信息」：在当前位置让烧录器读一次目标芯片，成功显示“探针已接触，芯片通信正常”及型号、Flash 等；失败说明没接触好，需调整位置。</li>
+        <li>「读取所有小板芯片信息」：窗口暂时隐藏，自动逐块移动、下压、读芯片（每块失败最多重试 5 次），结果标在目标板上：<b style="color:#16a34a">✔</b> 读到、<b style="color:#dc2626">✘</b> 失败。批量中可点底部「停止」。</li>
+      </ul>
+    </li>
+    <li>
+      <b>确认已经对准</b>
+      确认全部点位无误后，点窗口右下角「<b>确认已经对准</b>」。程序会把规划结果写成 <code>.job</code> 文件，通过 MQTT 分块发给烧录器存到 SD 卡，写入成功后窗口收起，步骤卡片 ④ 解锁。
+    </li>
+  </ol>
+
+  <div class="note tip">
+    <span class="nt">对准小技巧</span>
+    先在 1# 与 N# 这两个对角位置对准，其余小板靠步距推算；若拼板本身间距有误差，遍历时中间的点会偏，此时先重新量拼板间距或重新对准两个角。
+  </div>
+
+  <div class="note warn">
+    <span class="nt">.job 里含打印机访问码</span>
+    任务文件为了让烧录器脱机运行，会保存打印机的 IP、访问码和序列号（明文）。访问码不会在浏览器里传来传去，只在电脑与设备之间传递；但请妥善保管 SD 卡，不要把含 <code>.job</code> 的 SD 卡内容公开。
+  </div>
+
+  <h3 id="s5">④ 自动烧录 / 存储</h3>
+  <ol>
+    <li>点顶部卡片 ④「自动烧录/存储」，对准窗口隐藏，页面底部出现进度条。</li>
+    <li>程序对每块小板（蛇形顺序）依次执行：<b>抬起 → 平移 → 降到零触点高度 → 下压 → 读取芯片信息（最多 5 次）→ 烧录</b>。</li>
+    <li>烧录进行中进度条显示百分比与已用时间。偶发的连接 / 开始 / 写入超时会在<b>原地重试，最多再试 2 次</b>；固件错误、次数用完、编号错误等不会重试。</li>
+    <li>每块小板上会标出结果：<b style="color:#16a34a">✔</b> 成功、<b style="color:#dc2626">✘</b> 失败（鼠标悬停可看原因）、<b style="color:#f59e0b">…</b> 进行中。<b>某块失败不会中断</b>，会继续下一块。</li>
+    <li>可随时点「停止」。若等待烧录结果超时（设备可能仍在烧录）则会中止，避免继续发命令导致“设备忙”。</li>
+    <li>全部完成后，探针抬起，进度条显示成功 / 失败 / 总数；<b>点击目标板上的任意小板</b>，打印头会移到该小板上方（降到零触点高度，不下压），方便人工检查或给失败板做标记。</li>
+  </ol>
+
+  <h2 id="device">脱机运行：直接在烧录器上启动</h2>
+  <p>上一节“确认已经对准”之后，SD 卡里已有与固件同名的 <code>.job</code>。之后<b>即使不开电脑</b>，也可由烧录器直接驱动打印机批量烧录（烧录器需配好 WiFi，且与打印机同一局域网）：</p>
+  <ol class="steps">
+    <li>
+      <b>进入烧录确认页</b>
+      在 <span class="badge">ESP烧录</span> 或 <span class="badge">ARM烧录</span> 中选中该固件，进入确认页后按 <kbd>中</kbd>。
+    </li>
+    <li>
+      <b>选择烧录方式</b>
+      固件有同名 <code>.job</code> 时会弹出方式菜单：「手持自动烧录」/「<b>3D打印机自动烧录</b>」/「返回」。选「3D打印机自动烧录」。没有 <code>.job</code> 的固件不会出现此菜单。
+    </li>
+    <li>
+      <b>按屏幕 6 页提示操作</b>
+      <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th>页面</th><th>内容</th><th>操作</th></tr></thead>
+        <tbody>
+          <tr><td>1/6</td><td>提示开启打印机局域网及开发者模式</td><td>取消 / 确定</td></tr>
+          <tr><td>2/6</td><td>自动连接本机 WiFi（若未连）→ 连接 3D 打印机，连上后约 1.5 秒自动进入下一页</td><td>取消</td></tr>
+          <tr><td>3/6</td><td>打印机归零定位</td><td>取消 / 跳过 / 确定；确定 = 执行 G28，跳过 = 不归零；之后都会移到零点 Z 120</td></tr>
+          <tr><td>4/6</td><td>停止运动后捆绑探针与烧录器、摆正电路板</td><td>取消 / 捆绑摆正完成</td></tr>
+          <tr><td>5/6</td><td>移到 1 号触点，校准位置；可在 1 号与对角触点之间切换检查</td><td>取消 / 1号·对角 / 完成</td></tr>
+          <tr><td>6/6</td><td>就绪页显示共 N 块；开始后逐块：抬起→平移→降到零位→下压→读取芯片（×5）→烧录（×3）</td><td>退出 / 开始·停止</td></tr>
+          <tr><td>完成页</td><td>显示 OK 与错误块数</td><td>退出 / 换板 / 失败位</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p>屏幕底部的按键提示按<b>左 / 中 / 右</b>位置对应三个物理按键（见 <a href="02-basic.html">第 2 章</a>）。</p>
+    </li>
+    <li>
+      <b>换板与失败位</b>
+      完成页按「<b>换板</b>」：打印头拉高到 1 号板零位上方 100 mm、再回到 1 号板上方，装好新一拼板后按「开始」跑下一轮。有失败时按「<b>失败位</b>」：依次（循环）移到失败的小板零位，供人工在板上做记号。
+    </li>
+  </ol>
+  <ul>
+    <li>烧录成功/失败会有蜂鸣提示音；失败<b>不会中断</b>整轮烧录。</li>
+    <li>运行中按「停止」（按住约 0.2 秒）：当前小板烧完后停止并抬起；移动或下压阶段按停止则立即抬起收尾。</li>
+    <li>参数异常时第 6 页会提示原因并退回第 5 页：<b>缺少小板阵列信息</b>、<b>缺少小板步距</b>、<b>压紧高度无效</b>、<b>小板超出行程</b>。</li>
+  </ul>
+
+  <h2 id="files">涉及的文件</h2>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>文件</th><th>位置</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td><code>planner_app.py</code></td><td>电脑 3dprint 目录</td><td>主程序，网页端路径规划与控制</td></tr>
+      <tr><td><code>mqtt_broker.py</code></td><td>同上</td><td>内置 MQTT broker（amqtt）</td></tr>
+      <tr><td><code>printer_config.json</code></td><td>同上（自动生成）</td><td>打印机 IP / 访问码 / 序列号，勿公开</td></tr>
+      <tr><td><code>mqtt_config.json</code> / <code>mqtt_passwd</code></td><td>同上（自动生成）</td><td>MQTT 服务器设置 / broker 账号，勿公开</td></tr>
+      <tr><td><code>mqtt_devices.json</code></td><td>同上（自动生成）</td><td>见过的烧录器 ID，用于重启后主动探测</td></tr>
+      <tr><td><code>固件名.job</code></td><td>SD 卡 <code>/U-BIN</code> 或 <code>/S-BIN</code></td><td>任务文件，不当作固件列出；命名规则：固件名去扩展名，非字母 / 数字 / <code>_</code> / <code>-</code> 的字符换成 <code>_</code>，最多 24 字符（如 <code>demo-v1.2.bin</code> → <code>demo-v1_2.job</code>）</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>仓库里另有 <code>ailinktest.py</code>（打印机 MQTT 连通与 G-code 测试）、<code>dump_status.py</code>（抓取打印机状态）、<code>motion_probe.py</code> 等调试脚本，一般用不到。</p>
+
+  <h2 id="trouble">排错</h2>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead><tr><th>现象</th><th>排查</th></tr></thead>
+    <tbody>
+      <tr><td>终端提示“[BROKER] 未启动”</td><td>没有 <code>mqtt_passwd</code>：在「MQTT 设备」窗口填用户名/密码保存；或 1883 被占用（若占用者是 Mosquitto，程序会复用，无需处理）</td></tr>
+      <tr><td>读取烧录器一直找不到设备</td><td>烧录器是否已联网并停在「MQTT控制」页；其网页里的 MQTT 服务器是否填成电脑<b>局域网 IP</b>（不是 127.0.0.1）、账号密码与规划页一致；电脑防火墙是否放行 1883；再点「重新读取设备」</td></tr>
+      <tr><td>提示“电脑端 MQTT 未连接”</td><td>规划页「MQTT 设备」里的地址/账号有误，或 broker 未启动</td></tr>
+      <tr><td>打印机“未连接”</td><td>电脑与打印机不在同一内网；打印机没开局域网模式；IP / 访问码 / 序列号填错；访问码应为 6~12 位数字</td></tr>
+      <tr><td>打印头移动后位置偏移</td><td>A1 不上报实时坐标，到位靠时间估算：运动中不要手动干预，不要在运行中改打印机坐标；出现异常时重新「打印机坐标归零」并重新对准</td></tr>
+      <tr><td>“获取芯片信息”失败</td><td>探针未接触好或压紧不够：用小步长微调、加大压紧高度；检查探针线与目标板供电；目标芯片被读保护也会失败</td></tr>
+      <tr><td>某块小板始终失败</td><td>悬停 ✘ 看原因；单独移过去用「获取芯片信息」排查；常为接触不良或目标板本身问题</td></tr>
+      <tr><td>提示“设备忙”</td><td>烧录器上还有任务在跑：等其结束，或在屏幕上退出后重试</td></tr>
+      <tr><td>烧录器上没有「3D打印机自动烧录」菜单</td><td>固件没有同名 <code>.job</code>：回到电脑端对准并点「确认已经对准」；或固件名与 <code>.job</code> 名字不对应</td></tr>
+      <tr><td>“超出范围（0 ~ 256 mm）”</td><td>零点或步距使某块小板超出打印机行程：缩小拼板或重新对准零点</td></tr>
+      <tr><td>写入 .job 失败</td><td>检查 SD 卡是否正常、是否已有同名任务（程序默认覆盖替换）、烧录器是否离线</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <nav class="pager">
+    <a class="prev" href="12-faq.html"><small>上一章</small><b>← 12. 常见问题</b></a>
+    <a class="next" href="index.html"><small>回到</small><b>手册首页 →</b></a>
+  </nav>
+
+  <footer class="site">
+    <span>刺儿头离线烧录器 · 用户使用手册</span>
+    <span>适用固件 1.12.36+</span>
+    <span>更新日期 2026-12-02</span>
+  </footer>
+
+</article>
+
+<nav class="toc" id="pageToc"></nav>
+</div>
+</main>
+</div>
+
+<script src="assets/manual.js"></script>
+</body>
+</html>

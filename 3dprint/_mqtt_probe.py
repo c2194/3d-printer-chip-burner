@@ -31,7 +31,7 @@ def on_message(c, u, m):
 
 
 c = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id="probe1")
-c.username_pw_set("your_user", "your_password")   # 与 mqtt_passwd 一致
+c.username_pw_set("2baozi", "2baozi")
 c.on_connect = on_connect
 c.on_message = on_message
 c.connect("127.0.0.1", 1883)

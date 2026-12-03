@@ -19,10 +19,10 @@ import time
 
 import paho.mqtt.client as mqtt
 
-HOST = "192.168.1.10"       # 改成运行 broker 的电脑 IP
+HOST = "192.168.31.248"
 PORT = 1883
-USER = "your_user"          # 与 mqtt_passwd / mqtt_config.json 一致
-PASS = "your_password"
+USER = "2baozi"
+PASS = "2baozi"
 UP   = "pgm/s"
 CHUNK = 1500          # 每块原始字节数（base64 后约 2000）
 

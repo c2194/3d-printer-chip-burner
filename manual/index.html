@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>刺儿头用户手册 · 快速上手</title>
 <meta name="description" content="WiFi 脱机烧录器用户使用手册：ESP、ARM Cortex-M、STM8、新唐 8051、I2C EEPROM、SPI NOR Flash 脱机烧录。">
-<link rel="stylesheet" href="assets/manual.css">
+<link rel="stylesheet" href="assets/manual.css?v=4">
 <script>try{var t=localStorage.getItem('manual-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
 </head>
 <body data-page="index">
@@ -43,6 +43,8 @@
     <div class="grp">维护</div>
     <a href="11-update.html"><span class="num">11</span>升级与维护</a>
     <a href="12-faq.html"><span class="num">12</span>常见问题</a>
+    <div class="grp">产线扩展</div>
+    <a href="13-3dprint.html"><span class="num">13</span>3D 打印机自动烧录</a>
   </nav>
   <div class="side-foot">
     适用固件 1.12.36 及以上<br>
@@ -57,7 +59,7 @@
   <div class="hero">
     <div class="hero-text">
       <span class="kick">刺儿头离线烧录器 · 用户手册</span>
-      <h1>把固件放进卡里，按键就能烧</h1>
+      <h1>开源 分享快乐</h1>
       <p>刺儿头离线烧录器是一台基于 ESP32 的 WiFi 脱机烧录器：支持乐鑫 ESP 全系、ARM Cortex-M 25 家厂商、STM8、新唐 8051、24C EEPROM 与 SPI NOR Flash。固件存 SD 卡，网页上传管理，屏幕按键脱机烧录，也可由 MQTT、OpenOCD 远程驱动。</p>
       <div class="hero-actions">
         <a class="btn" href="#quickstart">5 分钟快速上手</a>
@@ -94,9 +96,9 @@
         <svg class="arw" viewBox="0 0 44 26" aria-hidden="true"><path d="M0 10h24V2l20 11-20 11v-8H0z"/></svg>
         <figure><img src="assets/屏幕-请手机连接2BZ-LINK.png" alt="屏幕提示：请手机连接 wifi 2BZ-LINK"><figcaption>手机连 2BZ-LINK</figcaption></figure>
       </div>
-      <figure class="video step ctl">
-        <video controls playsinline preload="metadata" src="assets/配网全过程.mp4"></video>
-        <figcaption>配网全过程：设备选「配置网络」，手机连 2BZ-LINK，打开配网页选 2.4G WiFi 填密码</figcaption>
+      <figure class="video bili">
+        <iframe src="https://player.bilibili.com/player.html?bvid=BV1Hvy6z2EJh&amp;page=1&amp;high_quality=1&amp;danmaku=0&amp;autoplay=0" title="刺头配网教程（B 站）" loading="lazy" allowfullscreen></iframe>
+        <figcaption>配网全过程视频教程（B 站）：设备选「配置网络」，手机连 2BZ-LINK，打开配网页选 2.4G WiFi 填密码</figcaption>
       </figure>
     </li>
     <li>
@@ -118,9 +120,9 @@
     <li>
       <b>接线并按键烧录</b>
       按第 1 章的接线说明连接目标板。回到功能页，选择对应类型（如 <span class="badge">ESP烧录</span>），在列表里选中固件，确认页按 <kbd>中</kbd> 开始烧录。成功后蜂鸣器会响提示音，屏幕显示结果。
-      <figure class="video step ctl">
-        <video controls playsinline preload="metadata" src="assets/上传到烧录.mp4"></video>
-        <figcaption>上传到烧录完整演示：网页上传固件，设备选中后开始烧录</figcaption>
+      <figure class="video bili">
+        <iframe src="https://player.bilibili.com/player.html?bvid=BV1z6y6zVE6r&amp;page=1&amp;high_quality=1&amp;danmaku=0&amp;autoplay=0" title="刺头烧录器上传烧录教程（B 站）" loading="lazy" allowfullscreen></iframe>
+        <figcaption>上传到烧录完整演示（B 站）：网页上传固件，设备选中后开始烧录</figcaption>
       </figure>
     </li>
   </ol>
@@ -181,6 +183,10 @@
     <a class="card" href="12-faq.html">
       <span class="ci">🛠</span><b>常见问题</b>
       <small>烧录失败、网页打不开、MQTT/DAP 连不上等排查。</small>
+    </a>
+    <a class="card" href="13-3dprint.html">
+      <span class="ci">🤖</span><b>3D 打印机自动烧录</b>
+      <small>用拓竹 A1 当机械手，整块拼板自动逐个烧录；含程序下载与设置。</small>
     </a>
   </div>
 

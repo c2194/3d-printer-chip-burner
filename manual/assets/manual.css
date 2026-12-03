@@ -643,6 +643,20 @@ html[data-theme="dark"] .card .ci { color: var(--accent); }
 }
 .video figcaption { margin-top: 6px; color: var(--text-3); font-size: 12.5px; }
 
+/* B 站嵌入播放器（16:9，占内容区 90% 宽，居中） */
+.video.bili { width: 90%; margin-left: auto; margin-right: auto; }
+.video iframe {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #000;
+}
+@media (max-width: 560px) {
+  .video.bili { width: 100%; }
+}
+
 /* ---------------- 极简流程图（小屏截图 1×） ---------------- */
 .flow {
   display: flex;

@@ -5,7 +5,7 @@
 | 目录 | 内容 |
 | --- | --- |
 | [3dprint/](3dprint/) | 3D 打印机控制：用 Bambu Lab A1 的 X/Y 轴做机械手，规划路径，配合烧录器自动烧录多块板（Python / Flask / MQTT） |
-| [manual/](manual/) | 使用手册（静态 HTML，浏览器打开 `manual/index.html` 即可阅读），含硬件、联网、网页管理、ESP/ARM/STM8 烧录、MQTT 控制、FAQ 等 12 章 |
+| [manual/](manual/) | 使用手册（静态 HTML，浏览器打开 `manual/index.html` 即可阅读），含硬件、联网、网页管理、ESP/ARM/STM8 烧录、MQTT 控制、3D 打印机自动烧录、FAQ 等 13 章 |
 
 ## 视频教程
 

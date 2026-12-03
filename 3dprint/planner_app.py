@@ -46,7 +46,6 @@ CONTACTS_PER_BOARD = 4
 MAX_HEIGHT = 1000.0
 
 # ---------------- 打印机 MQTT ----------------
-# 以下仅为默认占位值；实际参数在网页「打印机」设置中填写，保存到 printer_config.json
 BAMBU_HOST = "192.168.1.100"
 BAMBU_PORT = 8883
 BAMBU_CODE = ""
@@ -817,6 +816,12 @@ INDEX_HTML = r"""<!DOCTYPE html>
   }
   .board-align:hover{background:var(--green-d);}
   .board-align[hidden]{display:none;}
+  .align-acts{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap;}
+  .align-acts .board-align{margin-left:0;}
+  .board-align:disabled{background:#e2e8f0;color:#94a3b8;cursor:not-allowed;}
+  .board-align:disabled:hover{background:#e2e8f0;}
+  .board-align.done{background:#dcfce7;color:var(--green-d);border:1px solid #86efac;}
+  .board-align.done:hover{background:#bbf7d0;}
 
   /* ---------- 画布 / 目标板矩阵 ---------- */
   .board-canvas{
@@ -1199,6 +1204,13 @@ INDEX_HTML = r"""<!DOCTYPE html>
     text-align:center;font-size:13px;color:var(--text);
     padding:6px 0 2px;min-height:20px;
   }
+  .jog:disabled,.pos-field input:disabled{opacity:.4;cursor:not-allowed;background:#f1f5f9;}
+  .go-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px;}
+  .go-acts .go-label{font-size:12.5px;color:#64748b;}
+  .go-acts .board-align{margin-left:0;}
+  .go-status{font-size:12.5px;color:var(--green-d);}
+  .board-align.go-stop{background:#fef2f2;color:#dc2626;border:1px solid #fecaca;}
+  .board-align.go-stop:hover{background:#fee2e2;}
 
   /* ---------- MQTT 设备面板 ---------- */
   .modal.mqtt{
@@ -1403,11 +1415,13 @@ INDEX_HTML = r"""<!DOCTYPE html>
   </div>
 </div>
 
-<!-- 弹窗：配置 3D 打印机 -->
+<!-- 弹窗：配置 3D 打印机（依次：连接 → 归零 → 移到起点 → 装探针） -->
 <div class="mask" id="maskPrinter">
   <div class="modal wide">
-    <div class="modal-title">配置 3D 打印机</div>
-    <div class="modal-body">
+    <div class="modal-title" id="prnTitle">配置 3D 打印机</div>
+
+    <!-- 步骤 0：填写并连接 -->
+    <div class="modal-body" id="prnStepCfg">
       <div class="prn-types">
         <button class="prn-type active" data-p="a1">拓竹 A1</button>
         <button class="prn-type" data-p="v3" disabled title="暂不支持">创想 3V3</button>
@@ -1438,7 +1452,30 @@ INDEX_HTML = r"""<!DOCTYPE html>
       <div class="err" id="prnErr"></div>
       <div class="prn-ok" id="prnOk" style="display:none;"></div>
     </div>
-    <div class="modal-foot">
+
+    <!-- 步骤 1：打印机坐标归零（原对位弹窗第 1 步） -->
+    <div class="modal-body" id="prnStepHome" style="display:none">
+      <button class="btn primary block" id="btnHome">打印机坐标归零</button>
+      <button class="btn ghost block" id="btnSkipHome"
+              style="margin-top:10px;">跳过</button>
+    </div>
+
+    <!-- 步骤 2：移动到起点（原对位弹窗第 2 步） -->
+    <div class="modal-body" id="prnStepMove" style="display:none">
+      <div class="align-steps" id="alignSteps"></div>
+      <button class="btn primary block" id="btnHomeOk">停止运动后 点击我</button>
+    </div>
+
+    <!-- 步骤 3：安装烧录器到打印头（原对位弹窗第 3 步） -->
+    <div class="modal-body" id="prnStepMount" style="display:none">
+      <div class="mount-tips">
+        <p>请捆绑 烧录器和探针到打印头上</p>
+        <p>烧录器保持上电，并停在 设置 -&gt; MQTT 页面</p>
+      </div>
+      <button class="btn primary block" id="btnMountDone">已捆绑好，下一步</button>
+    </div>
+
+    <div class="modal-foot" id="prnFoot">
       <button class="btn ghost" id="btnPrnCancel">取消</button>
       <button class="btn primary" id="btnPrnOk">确定</button>
     </div>
@@ -1490,34 +1527,12 @@ INDEX_HTML = r"""<!DOCTYPE html>
   </div>
 </div>
 
-<!-- 弹窗：对接触点 -->
+<!-- 弹窗：对接触点（归零/移到起点/装探针已移到「连接 3D 打印机」里，这里只剩手动微调） -->
 <div class="mask" id="maskAlign">
   <div class="modal wide">
-    <div class="modal-title">对接触点</div>
+    <div class="modal-title" id="alignTitle">对位触点</div>
 
-    <!-- 步骤 1 -->
-    <div class="modal-body" id="alignStep1">
-      <button class="btn primary block" id="btnHome">打印机坐标归零</button>
-      <button class="btn ghost block" id="btnSkipHome"
-              style="margin-top:10px;">跳过</button>
-    </div>
-
-    <!-- 步骤 2 -->
-    <div class="modal-body" id="alignStep2" style="display:none">
-      <div class="align-steps" id="alignSteps"></div>
-      <button class="btn primary block" id="btnHomeOk">停止运动后 点击我</button>
-    </div>
-
-    <!-- 步骤 3：安装烧录器到打印头 -->
-    <div class="modal-body" id="alignStep3" style="display:none">
-      <div class="mount-tips">
-        <p>请捆绑 烧录器和探针到打印头上</p>
-        <p>烧录器保持上电，并停在 设置 -&gt; MQTT 页面</p>
-      </div>
-      <button class="btn primary block" id="btnMountDone">已捆绑好，下一步</button>
-    </div>
-
-    <!-- 步骤 4：手动微调 -->
+    <!-- 手动微调（第 4 步） -->
     <div class="modal-body" id="alignStep4" style="display:none">
       <div class="dist-row">
         <span>移动距离</span>
@@ -1552,7 +1567,7 @@ INDEX_HTML = r"""<!DOCTYPE html>
       <div class="move-hint" id="moveHint">请移动到 #1 号板的刷机触点上</div>
 
       <!-- 零点记录 + 对角板检查 -->
-      <div class="dist-row" style="margin-top:4px;">
+      <div class="dist-row" style="display:none;">
         <span>小板步距</span>
         <label class="pos-field">X <input id="stepX" type="number" step="0.1" min="0" placeholder="mm"></label>
         <label class="pos-field">Y <input id="stepY" type="number" step="0.1" min="0" placeholder="mm"></label>
@@ -1571,14 +1586,14 @@ INDEX_HTML = r"""<!DOCTYPE html>
       </div>
       <button class="btn primary block" id="btnSetZero">1#板位 确定已对准触点</button>
       <div class="zero-line" id="zeroLine" style="display:none;"></div>
-      <div class="btn-row">
+      <div class="btn-row" style="display:none;">
         <button class="btn ghost sel" id="btnBackZero">1#板位</button>
         <button class="btn ghost" id="btnCorner">N#对角板位</button>
       </div>
-      <button class="btn ghost block" id="btnTraverse" style="margin-top:10px;">遍历所有触点</button>
-      <button class="btn ghost block" id="btnNextBoard" style="margin-top:10px;">下一小板</button>
+      <button class="btn ghost block" id="btnTraverse" style="display:none;">遍历所有触点</button>
+      <button class="btn ghost block" id="btnNextBoard" style="display:none;">下一小板</button>
 
-      <button class="btn primary block" id="btnScanAll" style="margin-top:12px;">读取所有小板芯片信息</button>
+      <button class="btn primary block" id="btnScanAll" style="display:none;">读取所有小板芯片信息</button>
       <button class="btn ghost block" id="btnChipInfo" style="margin-top:10px;">获取芯片信息</button>
       <div class="chip-info" id="chipInfo" style="display:none"></div>
 
@@ -1600,7 +1615,7 @@ INDEX_HTML = r"""<!DOCTYPE html>
       <div class="mqtt-sec">
         <h4>服务器</h4>
         <div class="mqtt-cfg">
-          <input id="mqttHost" class="w-host" type="text" placeholder="broker 地址，如 192.168.1.10">
+          <input id="mqttHost" class="w-host" type="text" placeholder="broker 地址，如 192.168.31.100">
           <input id="mqttPort" class="w-port" type="number" min="1" max="65535" value="1883">
           <input id="mqttUser" class="w-user" type="text" placeholder="用户名（可选）">
           <input id="mqttPass" class="w-pass" type="password" placeholder="密码（留空不改）">
@@ -1681,10 +1696,40 @@ INDEX_HTML = r"""<!DOCTYPE html>
   const prnOkBox = document.getElementById('prnOk');
   const btnPrnOk = document.getElementById('btnPrnOk');
 
+  // 打印机弹窗内部的分步面板：0=填写连接  1=归零  2=移到起点  3=装探针
+  const prnTitle     = document.getElementById('prnTitle');
+  const prnStepCfg   = document.getElementById('prnStepCfg');
+  const prnStepHome  = document.getElementById('prnStepHome');
+  const prnStepMove  = document.getElementById('prnStepMove');
+  const prnStepMount = document.getElementById('prnStepMount');
+  const prnFoot      = document.getElementById('prnFoot');
+
+  const PRN_TITLES = ['配置 3D 打印机', '打印机坐标归零',
+                      '移动到起始位置', '安装烧录器与探针'];
+
+  function showPrnStep(n){
+    prnTitle.textContent       = PRN_TITLES[n] || PRN_TITLES[0];
+    prnStepCfg.style.display   = (n === 0) ? '' : 'none';
+    prnStepHome.style.display  = (n === 1) ? '' : 'none';
+    prnStepMove.style.display  = (n === 2) ? '' : 'none';
+    prnStepMount.style.display = (n === 3) ? '' : 'none';
+    prnFoot.style.display      = (n === 0) ? '' : 'none';
+  }
+
+  // 已连上打印机但还没走完 归零→装探针：直接接着走，不用重新填访问码
+  function startPrnSeq(){
+    prnErr.textContent = '';
+    prnOkBox.style.display = 'none';
+    showPrnStep(1);
+    maskPrinter.classList.add('show');
+  }
+
   let printerType = 'a1';
+  let preAlignDone = false;      // 归零 → 移到起点 → 捆绑探针 是否已完成
 
   function closePrinterCfg(){
     maskPrinter.classList.remove('show');
+    showPrnStep(0);              // 下次打开从「填写连接」开始
   }
 
   // 教程视频弹窗
@@ -1715,10 +1760,12 @@ INDEX_HTML = r"""<!DOCTYPE html>
       { id:'btnStart',      sub:'subStep1', done:flowSt.s1, locked:false,
         text: flowSt.s1 ? '已就绪' : '未连接' },
       { id:'btnCfgPrinter', sub:'subStep2', done:flowSt.s2, locked:false,
-        text: flowSt.s2 ? '已连接' : '未连接' },
+        text: flowSt.s2 ? (preAlignDone ? '已连接 · 已归零' : '已连接') : '未连接' },
       { id:'btnPath',       sub:'subStep3', done:s3Done,     locked:!flowSt.s2,
         text: !boardInfo ? '未创建'
-            : (boardInfo.cols + '×' + boardInfo.rows + (s3Done ? ' · 可对接' : ' · 请点画布填板间距')) },
+            : (boardInfo.cols + '×' + boardInfo.rows +
+               (s3Done ? ' · 触点已算出'
+                       : ' · 待对位 ' + (1 + (boardInfo.cols > 1 ? 1 : 0) + (boardInfo.rows > 1 ? 1 : 0)) + ' 个触点')) },
       { id:'btnAuto',       sub:'subStep4', done:false,      locked:!flowSt.s4,
         text: flowSt.s4 ? '可烧录' : '待对准' }
     ];
@@ -1744,8 +1791,12 @@ INDEX_HTML = r"""<!DOCTYPE html>
   }
 
   btnCfgPrinter.addEventListener('click', async function(){
+    // 已连上但还没走完 归零→装探针：直接接续，不必重新填密码
+    if(flowSt.s2 && !preAlignDone){ startPrnSeq(); return; }
+
     prnErr.textContent = '';
     prnOkBox.style.display = 'none';
+    showPrnStep(0);
     maskPrinter.classList.add('show');
 
     try{
@@ -1807,7 +1858,10 @@ INDEX_HTML = r"""<!DOCTYPE html>
       prnOkBox.style.display = '';
       prnOkBox.textContent = '已连接';
       showMainMenu();
-      setTimeout(closePrinterCfg, 2000);
+      // 连接成功后不再直接关闭，接着做「归零 → 移到起点 → 装探针」
+      setTimeout(function(){
+        if(maskPrinter.classList.contains('show')) showPrnStep(1);
+      }, 900);
     }catch(err){
       prnErr.textContent = '请求失败：' + err;
     }finally{
@@ -1827,10 +1881,8 @@ INDEX_HTML = r"""<!DOCTYPE html>
   const btnAlign  = document.getElementById('btnAlign');
   const maskAlign = document.getElementById('maskAlign');
   const alignS0   = document.getElementById('alignStep0');
-  const alignS1   = document.getElementById('alignStep1');
-  const alignS2   = document.getElementById('alignStep2');
-  const alignS3   = document.getElementById('alignStep3');
   const alignS4   = document.getElementById('alignStep4');
+  const alignTitle= document.getElementById('alignTitle');
   const posX      = document.getElementById('posX');
   const posY      = document.getElementById('posY');
   const posZ      = document.getElementById('posZ');
@@ -1882,9 +1934,12 @@ INDEX_HTML = r"""<!DOCTYPE html>
 
   let alignPhase = 1;                        // 1=归零中  2=移动到起点中
   let pos        = { x: START_X, y: START_Y, z: SAFE_Z };
-  let zeroPos    = null;                     // 1 号板触点零点
-  let cornerPos  = null;                     // N 号（对角）板触点
-  let selBoard   = 'first';                  // 当前微调的板位：'first'=1#  'corner'=N#
+  let zeroPos    = null;                     // 1# 小板触点（矩阵左上）
+  let hEndPos    = null;                     // 横向最后一块小板的触点
+  let cornerPos  = null;                     // 矩阵最后一块（右下角）小板的触点
+  let alignTarget = 'first';                 // 当前对位目标：'first' | 'hlast' | 'tlast'
+  let yLocked     = false;                   // 对位同一行小板时锁定 Y 轴
+  let selBoard   = 'first';                  // 兼容旧隐藏按钮的逻辑
   let moving     = false;
   let traversing = false;
   let traverseStop = false;
@@ -1921,12 +1976,12 @@ INDEX_HTML = r"""<!DOCTYPE html>
 
   btnNew.addEventListener('click', openModal);
 
-  // 第 3 步卡片：没有目标板→创建；板间距齐全→进入对接触点；右键→重建目标板
+  // 第 3 步卡片：没有目标板→创建；有板→继续未完成的对位；右键→重建目标板
   const btnPath = document.getElementById('btnPath');
   btnPath.title = '右键：重建目标板';
   btnPath.addEventListener('click', function(){
-    if(boardInfo && alignReady()) btnAlign.click();
-    else if(!boardInfo) btnNew.click();
+    if(!boardInfo){ btnNew.click(); return; }
+    openAlignTarget(nextPendingTarget() || 'first');
   });
   btnPath.addEventListener('contextmenu', function(e){
     e.preventDefault();
@@ -2019,8 +2074,17 @@ INDEX_HTML = r"""<!DOCTYPE html>
     });
   }
 
-  // 用实际渲染位置重新计算红线和标签
+  // 不再要求录入板间距：清空旧标注，只刷新对位按钮状态
   function buildGaps(){
+    const svg  = document.getElementById('overlay');
+    const tags = document.getElementById('tags');
+    if(svg)  svg.innerHTML  = '';
+    if(tags) tags.innerHTML = '';
+    if(boardInfo) updateAlignBtn();
+  }
+
+  /* 以下为旧板间距绘制逻辑（保留函数体但不再调用） */
+  function buildSpacerMarks_unused(){
     const b    = boardInfo;
     const wrap = document.getElementById('boardWrap');
     const svg  = document.getElementById('overlay');
@@ -2139,27 +2203,119 @@ INDEX_HTML = r"""<!DOCTYPE html>
     if(boardInfo) buildGaps();
   });
 
-  /* ---------- 对接触点逻辑 ---------- */
+  /* ---------- 对接触点逻辑（1# / 横向最后 / 矩阵最后 三点标定） ---------- */
   function alignReady(){
-    if(!boardInfo) return false;
-    const hOk = (boardInfo.cols < 2) || (gaps.h !== null);
-    const vOk = (boardInfo.rows < 2) || (gaps.v !== null);
-    return hOk && vOk;
+    if(!boardInfo || !zeroPos) return false;
+    const hOk = (boardInfo.cols < 2) || !!hEndPos;
+    const tOk = (boardInfo.rows < 2) || !!cornerPos;
+    return hOk && tOk;
+  }
+
+  // 下一个还没对位的小板：1# → 横向最后 → 矩阵最后
+  function nextPendingTarget(){
+    if(!boardInfo) return null;
+    if(!zeroPos) return 'first';
+    if(boardInfo.cols > 1 && !hEndPos) return 'hlast';
+    if(boardInfo.rows > 1 && !cornerPos) return 'tlast';
+    return null;
+  }
+
+  function targetLabel(t){
+    if(!boardInfo) return 'N';
+    if(t === 'hlast') return String(boardInfo.cols);
+    if(t === 'tlast') return String(boardInfo.total);
+    return '1';
+  }
+
+  // 打开手动微调弹窗，指定要对位的小板
+  function openAlignTarget(t){
+    if(!boardInfo){ btnNew.click(); return; }
+    alignTarget = t;
+    const lockY = (t === 'hlast');         // 同一行的横向最后一块：只允许 X/Z 移动
+    setYLock(lockY);
+    if(alignTitle) alignTitle.textContent = '对位 ' + targetLabel(t) + '# 触点';
+    updateAlignLabels();
+    updatePressBtn();
+    showAlignStep(4);
+    alignPhase = 1;
+    setMoveHint(alignMoveHint());
+    maskAlign.classList.add('show');
+    if(lockY || t === 'tlast') liftZForAlign();
+  }
+
+  // Y 轴锁定：对位同一行（ Y 相同）的小板时只允许 X / Z 移动
+  function setYLock(lock){
+    yLocked = !!lock;
+    document.querySelectorAll('.jog[data-axis="y"]').forEach(function(b){
+      b.disabled = yLocked;
+    });
+    if(posY){
+      posY.disabled = yLocked;
+      posY.title = yLocked ? '对位同一行小板时 Y 轴已锁定' : '';
+    }
+  }
+
+  // 打开「横向最后」对位时：先把 Z 抬高再沿 X 移动，避免拖刷
+  async function liftZForAlign(){
+    const zUp = Math.min(256, Math.round((pos.z + liftH()) * 10) / 10);
+    if(!(zUp > pos.z)) return;
+    try{
+      const j = await sendGcode('G90\nG1 Z' + zUp + ' F1200');
+      if(j.ok){
+        pos.z = zUp;
+        syncPosInputs();
+        setMoveHint('已抬高 Z 到 ' + zUp.toFixed(1) + ' mm。' + alignMoveHint());
+      }
+    }catch(err){ /* 打印机未连接时忽略：仍可手动移动 */ }
+  }
+
+  function alignMoveHint(){
+    if(alignTarget === 'hlast') return 'Y 轴已锁定：请沿 X 移动到横向最后一块小板的触点，微调后点「确定已对准触点」';
+    if(alignTarget === 'tlast') return '请移动到矩阵最后一块小板的触点，微调后点「确定已对准触点」';
+    return '请移动到 1# 小板的刷机触点上，微调后点「确定已对准触点」';
   }
 
   function updateAlignBtn(){
-    btnAlign.hidden = !alignReady();
-    if(boardInfo && btnCorner) btnCorner.textContent = boardInfo.total + '#对角板位';
+    const b = boardInfo;
+    const hNeed = !!b && b.cols > 1;
+    const tNeed = !!b && b.rows > 1;
+
+    const btn1 = document.getElementById('btnAlign1');
+    const btnH = document.getElementById('btnAlignH');
+    const btnT = document.getElementById('btnAlignT');
+
+    if(btn1){
+      btn1.textContent = '对位 1# 小板';
+      btn1.disabled = !b;
+      btn1.classList.toggle('done', !!zeroPos);
+    }
+    if(btnH){
+      btnH.style.display = hNeed ? '' : 'none';
+      btnH.textContent = '对位 ' + (b ? b.cols : 'N') + '# 小板';
+      btnH.disabled = !(hNeed && zeroPos);
+      btnH.classList.toggle('done', !!hEndPos);
+    }
+    if(btnT){
+      btnT.style.display = tNeed ? '' : 'none';
+      btnT.textContent = '对位 ' + (b ? b.total : 'N') + '# 小板';
+      btnT.disabled = !(tNeed && zeroPos && (!hNeed || hEndPos));
+      btnT.classList.toggle('done', !!cornerPos);
+    }
+
+    // 三点全部对位完：显示「前往」按钮
+    const goActs = document.getElementById('alignGoActs');
+    if(goActs) goActs.style.display = alignReady() ? '' : 'none';
+    const goH = document.getElementById('btnGoH');
+    if(goH) goH.style.display = hNeed ? '' : 'none';
+    const goT = document.getElementById('btnGoT');
+    if(goT) goT.style.display = tNeed ? '' : 'none';
+
     updateAlignLabels();
-    const elBA = document.getElementById('btnBoardAlign');
-    if(elBA) elBA.hidden = !alignReady();
     refreshFlow();
   }
 
+  // 对位弹窗现在只剩「手动微调」一步（归零/移到起点/装探针已移到打印机弹窗）
   function showAlignStep(n){
-    alignS1.style.display = (n === 1) ? '' : 'none';
-    alignS2.style.display = (n === 2) ? '' : 'none';
-    alignS3.style.display = (n === 3) ? '' : 'none';
     alignS4.style.display = (n === 4) ? '' : 'none';
     btnPushJob.style.display = (n === 4) ? '' : 'none';
   }
@@ -2197,32 +2353,34 @@ INDEX_HTML = r"""<!DOCTYPE html>
 
   function closeAlign(){
     maskAlign.classList.remove('show');
-    showAlignStep(1);
+    showAlignStep(4);
     alignPhase = 1;
-    resetBoardPoints();
+    setYLock(false);
+    // 不清理已记录的对位点：关闭后可以继续对位下一个小板
     resetAlignSteps();
     flowSt.s4 = false;
     refreshFlow();
   }
 
-  /* ---- 1# / N# 板位：选中态、记录、两点算步距 ---- */
+  /* ---- 三点对位：选中态、记录、反算步距 ---- */
   function cornerNo(){ return boardInfo ? boardInfo.total : 'N'; }
 
   function updateAlignLabels(){
-    const first = (selBoard === 'first');
-    if(btnZero)     btnZero.textContent = (first ? '1' : cornerNo()) + '#板位 确定已对准触点';
-    if(btnBackZero) btnBackZero.classList.toggle('sel', first);
-    if(btnCorner)   btnCorner.classList.toggle('sel', !first);
+    if(btnZero) btnZero.textContent = targetLabel(alignTarget) + '#小板位 确定已对准触点';
+    if(btnBackZero) btnBackZero.classList.toggle('sel', alignTarget === 'first');
+    if(btnCorner)   btnCorner.classList.toggle('sel', alignTarget === 'tlast');
   }
 
-  // 当前选中板位已记录的触点（下压高度以它为准）
+  // 当前对位目标已记录的触点（下压高度以它为准）
   function curRef(){
-    return (selBoard === 'corner' && cornerPos) ? cornerPos : zeroPos;
+    if(alignTarget === 'hlast' && hEndPos) return hEndPos;
+    if(alignTarget === 'tlast' && cornerPos) return cornerPos;
+    return zeroPos;
   }
 
   function renderZeroLine(){
     if(!zeroLine) return;
-    if(!zeroPos){
+    if(!zeroPos && !hEndPos && !cornerPos){
       zeroLine.style.display = 'none';
       zeroLine.textContent = '';
       return;
@@ -2230,40 +2388,61 @@ INDEX_HTML = r"""<!DOCTYPE html>
     const f = function(p){
       return 'X ' + p.x.toFixed(1) + '  Y ' + p.y.toFixed(1) + '  Z ' + p.z.toFixed(1);
     };
-    let t = '1#板位触点  ' + f(zeroPos);
-    if(cornerPos) t += '\n' + cornerNo() + '#板位触点  ' + f(cornerPos);
-    if(cornerPos && stepXEl && stepYEl && stepXEl.value && stepYEl.value){
-      t += '\n小板步距  X ' + stepXEl.value + '  Y ' + stepYEl.value;
+    const lines = [];
+    if(zeroPos)   lines.push('1# 触点  ' + f(zeroPos));
+    if(hEndPos)   lines.push((boardInfo ? boardInfo.cols : 'N') + '# 触点（横向最后）  ' + f(hEndPos));
+    if(cornerPos) lines.push(cornerNo() + '# 触点（矩阵最后）  ' + f(cornerPos));
+    if((zeroPos && hEndPos) || (zeroPos && cornerPos)){
+      const sxv = stepXEl ? parseFloat(stepXEl.value) : NaN;
+      const syv = stepYEl ? parseFloat(stepYEl.value) : NaN;
+      if(isFinite(sxv) || isFinite(syv)){
+        lines.push('小板步距  X ' + (isFinite(sxv) ? sxv.toFixed(2) : '-') +
+                   '  Y ' + (isFinite(syv) ? syv.toFixed(2) : '-'));
+      }
     }
     zeroLine.style.display = '';
-    zeroLine.textContent = t;
+    zeroLine.textContent = lines.join('\n');
   }
 
   function resetBoardPoints(){
     zeroPos = null;
+    hEndPos = null;
     cornerPos = null;
-    selBoard = 'first';
+    alignTarget = 'first';
     renderZeroLine();
     updateAlignLabels();
   }
 
-  // 两点都确定后：由 1# 与 N# 触点反算小板步距（只算有 ≥2 列/行 的方向）
+  // 由 1# / 横向最后 / 矩阵最后 三个触点反算小板步距（行/列 >1 才需要对应点）
   function applyStepFromPoints(){
-    if(!boardInfo || !zeroPos || !cornerPos) return '';
+    if(!boardInfo || !zeroPos) return '';
+    const b = boardInfo;
     const parts = [];
-    if(boardInfo.cols > 1){
-      const sx = (cornerPos.x - zeroPos.x) / (boardInfo.cols - 1);
-      if(!(sx > 0)) return '步距计算失败：' + cornerNo() + '#板位 X 需大于 1#板位 X';
-      if(stepXEl) stepXEl.value = sx.toFixed(2);
-      parts.push('X ' + sx.toFixed(2));
+    const warns = [];
+
+    if(b.cols > 1 && hEndPos){
+      const sx = (hEndPos.x - zeroPos.x) / (b.cols - 1);
+      if(!(sx > 0)) warns.push('横向最后触点 X 需大于 1# 触点 X');
+      else { if(stepXEl) stepXEl.value = sx.toFixed(2); parts.push('X ' + sx.toFixed(2)); }
     }
-    if(boardInfo.rows > 1){
-      const sy = (cornerPos.y - zeroPos.y) / (boardInfo.rows - 1);
-      if(!(sy > 0)) return '步距计算失败：' + cornerNo() + '#板位 Y 需大于 1#板位 Y';
-      if(stepYEl) stepYEl.value = sy.toFixed(2);
-      parts.push('Y ' + sy.toFixed(2));
+    if(b.rows > 1 && cornerPos){
+      const sy = (cornerPos.y - zeroPos.y) / (b.rows - 1);
+      if(!(sy > 0)) warns.push('矩阵最后触点 Y 需大于 1# 触点 Y');
+      else { if(stepYEl) stepYEl.value = sy.toFixed(2); parts.push('Y ' + sy.toFixed(2)); }
     }
-    return parts.length ? ('，已算出小板步距 ' + parts.join('  ')) : '';
+
+    // 三点一致性检查（允许 1.5mm 偏差）
+    if(hEndPos && b.cols > 1 && Math.abs(hEndPos.y - zeroPos.y) > 1.5){
+      warns.push('横向最后触点 Y 与 1# 偏差 ' + Math.abs(hEndPos.y - zeroPos.y).toFixed(1) + ' mm');
+    }
+    if(cornerPos && b.rows > 1 && hEndPos && b.cols > 1 &&
+       Math.abs(cornerPos.x - hEndPos.x) > 1.5){
+      warns.push('矩阵最后触点 X 与横向最后偏差 ' + Math.abs(cornerPos.x - hEndPos.x).toFixed(1) + ' mm');
+    }
+
+    let msg = parts.length ? ('已算出小板步距 ' + parts.join('  ')) : '';
+    if(warns.length) msg += (msg ? '；' : '') + '注意：' + warns.join('；');
+    return msg;
   }
 
   /* ---- 步骤提示（累加，不覆盖上一条）---- */
@@ -2342,9 +2521,9 @@ INDEX_HTML = r"""<!DOCTYPE html>
   btnAlign.addEventListener('click', function(){
     if(scanning) return;                        // 批量读取中
     if(!selectedDev){ openStart(); return; }   // 还没选烧录器：先选
-    showAlignStep(1);
-    alignPhase = 1;
-    maskAlign.classList.add('show');
+    // 归零/移到起点/装探针已归到第 2 步打印机流程：没做过就先补做
+    if(!preAlignDone){ startPrnSeq(); return; }
+    openAlignTarget(nextPendingTarget() || 'first');
   });
 
   document.getElementById('btnAlignClose').addEventListener('click', closeAlign);
@@ -2354,7 +2533,7 @@ INDEX_HTML = r"""<!DOCTYPE html>
 
   // 第一步：打印机坐标归零
   document.getElementById('btnHome').addEventListener('click', async function(){
-    showAlignStep(2);
+    showPrnStep(2);
     alignPhase = 1;
     resetAlignSteps();
     const row = addAlignStep('归零中，停止运动后请点击确定');
@@ -2372,7 +2551,7 @@ INDEX_HTML = r"""<!DOCTYPE html>
 
   // 跳过归零：直接进入移动步骤（打印机已归零过时使用）
   document.getElementById('btnSkipHome').addEventListener('click', function(){
-    showAlignStep(2);
+    showPrnStep(2);
     alignPhase = 1;
     resetAlignSteps();
     addAlignStep('已跳过归零，停止运动后请点击确定');
@@ -2403,7 +2582,7 @@ INDEX_HTML = r"""<!DOCTYPE html>
     // alignPhase === 2：进入「安装烧录器」步骤（烧录器/固件已在步骤 0 选好）
     finishAlignStep(1);
     syncPosInputs();
-    showAlignStep(3);
+    showPrnStep(3);
   });
 
   // 步骤 0：读取 MQTT 设备
@@ -2769,13 +2948,22 @@ INDEX_HTML = r"""<!DOCTYPE html>
       chipInfo.innerHTML = '';
     }
     updatePressBtn();
-    showAlignStep(4);
+
+    // 归零 → 移到起点 → 装好探针 已完成：结束第 2 步，进入第 3 步「小板对位」
+    preAlignDone = true;
+    showPrnStep(0);
+    maskPrinter.classList.remove('show');
+    refreshFlow();
+    if(boardInfo){
+      const pending = nextPendingTarget();
+      if(pending) openAlignTarget(pending);
+    }
   });
 
   // ---- 手动输入绝对坐标 ----
   btnPosGo.addEventListener('click', async function(){
     const nx = parseFloat(posX.value);
-    const ny = parseFloat(posY.value);
+    const ny = yLocked ? pos.y : parseFloat(posY.value);   // 锁定 Y 时忽略 Y 输入
     const nz = parseFloat(posZ.value);
 
     if(!isFinite(nx) || !isFinite(ny) || !isFinite(nz)){
@@ -2813,7 +3001,7 @@ INDEX_HTML = r"""<!DOCTYPE html>
       }else{
         pos.x = nx; pos.y = ny; pos.z = nz;
         syncPosInputs();
-        setMoveHint('请移动到 #1 号板的刷机触点上');
+        setMoveHint(alignMoveHint());
       }
     }catch(err){
       setMoveHint('请求失败：' + err);
@@ -2822,26 +3010,41 @@ INDEX_HTML = r"""<!DOCTYPE html>
     }
   });
 
-  // ---- 确定：记录当前选中板位（1# 或 N#）的触点位置；两点齐全则反算小板步距 ----
-  btnZero.addEventListener('click', function(){
+  // ---- 记录当前对位目标的触点位置（只记录，不做步距校验） ----
+  function recordAlignPoint(){
+    if(!boardInfo){ setMoveHint('请先创建目标板'); return false; }
     const p = { x: pos.x, y: pos.y, z: pos.z };
-    let extra = '';
-    if(selBoard === 'corner'){
-      if(!zeroPos){
-        setMoveHint('请先确定 1#板位触点');
-        return;
-      }
+
+    if(alignTarget === 'hlast'){
+      if(!zeroPos){ setMoveHint('请先对位 1# 小板'); return false; }
+      hEndPos = p;
+    }else if(alignTarget === 'tlast'){
+      if(!zeroPos){ setMoveHint('请先对位 1# 小板'); return false; }
+      if(boardInfo.cols > 1 && !hEndPos){ setMoveHint('请先对位横向最后一块小板'); return false; }
       cornerPos = p;
-      extra = applyStepFromPoints();
-      setMoveHint(cornerNo() + '#板位触点已确定' + extra);
     }else{
       zeroPos = p;
       boardIdx = 0;
-      extra = applyStepFromPoints();           // N# 已记录过：按新 1# 重算
-      setMoveHint('1#板位触点已确定' + extra);
     }
+
+    const extra = applyStepFromPoints();
+    setMoveHint(targetLabel(alignTarget) + '#小板位触点已记录' +
+                (extra ? '。' + extra : '') +
+                (alignReady() ? '。全部触点位置已算出。' : '。请对位下一个小板。'));
     renderZeroLine();
     updatePressBtn();
+    updateAlignBtn();
+    return true;
+  }
+
+  // ---- 确定：记录当前触点，然后回到板阵页（下一块小板的按钮会点亮） ----
+  btnZero.addEventListener('click', function(){
+    if(recordAlignPoint()){
+      setTimeout(function(){
+        maskAlign.classList.remove('show');
+        setYLock(false);
+      }, 350);
+    }
   });
 
   // ---- 通用安全移动：先抬 Z -> 平移 -> 降到目标 Z（返回 true = 已到位 / 已在目标；false = 失败）----
@@ -2880,6 +3083,161 @@ INDEX_HTML = r"""<!DOCTYPE html>
       setTimeout(function(){ btn.disabled = false; }, 800);
     }
     return ok;
+  }
+
+  // ---- 对位完成后：抬 Z -> 前往记录的触点位置 ----
+  function setGoStatus(t){
+    const el = document.getElementById('goStatus');
+    if(el) el.textContent = t || '';
+  }
+
+  async function goToAligned(t, btn){
+    if(scanning || traversing){ setGoStatus('批量操作进行中，请稍候…'); return; }
+    const pt = (t === 'hlast') ? hEndPos : (t === 'tlast' ? cornerPos : zeroPos);
+    if(!pt){ setGoStatus('该小板还没有对位记录'); return; }
+    const label = targetLabel(t) + '#小板';
+    setGoStatus('正在前往 ' + label + '…');
+    const ok = await goToSafe(pt.x, pt.y, pt.z,
+      '已到达 ' + label + ' X ' + pt.x.toFixed(1) + '  Y ' + pt.y.toFixed(1) + '  Z ' + pt.z.toFixed(1),
+      btn);
+    setGoStatus(ok
+      ? ('已到达 ' + label + '：X ' + pt.x.toFixed(1) + '  Y ' + pt.y.toFixed(1) + '  Z ' + pt.z.toFixed(1))
+      : '移动失败（请检查打印机是否已连接）');
+  }
+
+  // ---- 遍历所有小板（蛇形，每点下压停留 1 秒；再点一次可停止）----
+  async function traverseAllBoards(btn){
+    if(traversing){
+      traverseStop = true;
+      setGoStatus('正在停止…');
+      return;
+    }
+    if(scanning){ setGoStatus('读取/烧录进行中，请稍候…'); return; }
+    if(!boardInfo){ setGoStatus('请先创建目标板'); return; }
+    if(!alignReady()){ setGoStatus('请先完成 3 个触点对位'); return; }
+
+    const sx = (boardInfo.cols > 1) ? parseFloat(stepXEl.value) : 0;
+    const sy = (boardInfo.rows > 1) ? parseFloat(stepYEl.value) : 0;
+    if((boardInfo.cols > 1 && !(sx > 0)) || (boardInfo.rows > 1 && !(sy > 0))){
+      setGoStatus('步距无效，请重新对位');
+      return;
+    }
+    const press = parseFloat(pressHEl.value);
+    if(!isFinite(press) || press <= 0){ setGoStatus('压紧高度无效'); return; }
+    const pressZ = zeroPos.z - press;
+    if(pressZ < 0){ setGoStatus('下压后 Z 小于 0（' + pressZ.toFixed(1) + '）'); return; }
+
+    const pts = boardPoints(sx, sy);
+    for(let i = 0; i < pts.length; i++){
+      if(pts[i].x < 0 || pts[i].x > 256 || pts[i].y < 0 || pts[i].y > 256){
+        setGoStatus('第 ' + (i + 1) + ' 点超出范围：X ' +
+                    pts[i].x.toFixed(1) + ' Y ' + pts[i].y.toFixed(1));
+        return;
+      }
+    }
+
+    traversing = true;
+    traverseStop = false;
+    btn.textContent = '停止遍历';
+    btn.classList.add('go-stop');
+    ['btnGo1','btnGoH','btnGoT'].forEach(function(id){
+      const el = document.getElementById(id);
+      if(el) el.disabled = true;
+    });
+
+    let done = 0;
+    for(let i = 0; i < pts.length; i++){
+      if(traverseStop) break;
+
+      const p = pts[i];
+      const startZ = pos.z;
+      const startX = pos.x;
+      const startY = pos.y;
+      const liftZ = Math.min(256, Math.max(startZ, zeroPos.z) + liftH());
+
+      const gcode = 'G90\n' +
+                    'G1 Z' + liftZ + ' F1200\n' +
+                    'G1 X' + p.x + ' Y' + p.y + ' F12000\n' +
+                    'G1 Z' + zeroPos.z + ' F1200\n' +
+                    'G1 Z' + pressZ + ' F600';
+
+      // 估算到位时间：Z 20mm/s、XY 200mm/s、下压 10mm/s，再乘 1.4 的加减速余量
+      const zSpd  = 1200 / 60;
+      const xySpd = 12000 / 60;
+      const dist  = Math.hypot(p.x - startX, p.y - startY);
+      const moveSec = Math.abs(liftZ - startZ) / zSpd +
+                      dist / xySpd +
+                      Math.abs(zeroPos.z - liftZ) / zSpd +
+                      press / 10;
+      const waitMs = Math.round(moveSec * 1000 * 1.4) + 300 + 1000;
+
+      setGoStatus('遍历中 ' + (i + 1) + ' / ' + pts.length +
+                  '   X ' + p.x.toFixed(1) + '  Y ' + p.y.toFixed(1));
+
+      try{
+        const j = await sendGcode(gcode);
+        if(!j.ok){
+          setGoStatus('第 ' + (i + 1) + ' 点发送失败：' + (j.error || '未知错误'));
+          break;
+        }
+        pos = { x: p.x, y: p.y, z: pressZ };
+        boardIdx = i;
+        syncPosInputs();
+        done++;
+      }catch(err){
+        setGoStatus('请求失败：' + err);
+        break;
+      }
+
+      await sleep(waitMs);
+    }
+
+    // 收尾：抬回触点高度，不再压着板子
+    if(pos.z < zeroPos.z){
+      try{
+        const j = await sendGcode('G90\nG1 Z' + zeroPos.z + ' F600');
+        if(j.ok){ pos.z = zeroPos.z; syncPosInputs(); }
+      }catch(err){ /* 忽略 */ }
+    }
+
+    traversing = false;
+    btn.textContent = '遍历所有小板';
+    btn.classList.remove('go-stop');
+    ['btnGo1','btnGoH','btnGoT'].forEach(function(id){
+      const el = document.getElementById(id);
+      if(el) el.disabled = false;
+    });
+    setGoStatus((traverseStop ? '已停止' : '遍历完成') +
+                '，共完成 ' + done + ' / ' + pts.length + ' 块小板');
+  }
+
+  // ---- 板阵页：读取所有小板的芯片信息（进度显示在底部状态栏，不弹对位窗口）----
+  async function readAllChips(btn){
+    if(scanning || traversing){ setGoStatus('批量操作进行中，请稍候…'); return; }
+    if(!alignReady()){ setGoStatus('请先完成 3 个触点对位'); return; }
+    btn.disabled = true;
+    try{
+      await runBatch(false, true);
+    }finally{
+      btn.disabled = false;
+    }
+  }
+
+  // ---- 板阵页：对位完成 → 写入任务并解锁自动烧录 ----
+  async function finishAlign(btn){
+    if(scanning || traversing){ setGoStatus('批量操作进行中，请稍候…'); return; }
+    if(!alignReady()){ setGoStatus('请先完成 3 个触点对位'); return; }
+    btn.disabled = true;
+    setGoStatus('正在写入任务…');
+    const r = await pushJobNow();
+    btn.disabled = false;
+    if(r.ok){
+      flowSt.s4 = true;
+      refreshFlow();
+      setGoStatus(r.msg.replace(/\n/g, ' ') + '（已解锁自动烧录/存储）');
+    }else{
+      setGoStatus(r.msg);
+    }
   }
 
   // ---- 蛇形逐行生成所有小板的第 1 个触点位置（遍历 / 下一小板 共用）----
@@ -3245,25 +3603,25 @@ INDEX_HTML = r"""<!DOCTYPE html>
     }
   });
 
-  async function runBatch(doFlash){
+  async function runBatch(doFlash, fromBoard){
     if(scanning || traversing) return;
     const what = doFlash ? '烧录' : '读取芯片信息';
-    if(!selectedDev || !selectedFw){ setMoveHint('请先选择烧录器和固件'); return; }
-    if(fwRom !== 'arm' && fwRom !== 'esp'){ setMoveHint('STM8 暂不支持' + what); return; }
-    if(!boardInfo){ setMoveHint('请先创建目标板'); return; }
-    if(!zeroPos){ setMoveHint('请先点击「确定已对准触点」记录零触点'); return; }
+    function hint(t){ setMoveHint(t); if(fromBoard) setGoStatus(t); }
+    if(!selectedDev || !selectedFw){ hint('请先在步骤 1 选择烧录器和固件'); return; }
+    if(fwRom !== 'arm' && fwRom !== 'esp'){ hint('STM8 暂不支持' + what); return; }
+    if(!boardInfo){ hint('请先创建目标板'); return; }
+    if(!zeroPos){ hint('请先完成触点对位'); return; }
 
-    const sx = parseFloat(stepXEl.value);
-    const sy = parseFloat(stepYEl.value);
-    if(boardInfo.cols > 1 && (!isFinite(sx) || sx <= 0) ||
-       boardInfo.rows > 1 && (!isFinite(sy) || sy <= 0)){
-      setMoveHint('请填写有效的小板步距（大于 0）');
+    const sx = (boardInfo.cols > 1) ? parseFloat(stepXEl.value) : 0;
+    const sy = (boardInfo.rows > 1) ? parseFloat(stepYEl.value) : 0;
+    if((boardInfo.cols > 1 && !(sx > 0)) || (boardInfo.rows > 1 && !(sy > 0))){
+      hint('步距无效，请重新对位');
       return;
     }
     const press = parseFloat(pressHEl.value);
-    if(!isFinite(press) || press <= 0){ setMoveHint('压紧高度无效'); return; }
+    if(!isFinite(press) || press <= 0){ hint('压紧高度无效'); return; }
     const pressZ = zeroPos.z - press;
-    if(pressZ < 0){ setMoveHint('下压后 Z 小于 0（' + pressZ.toFixed(1) + '）'); return; }
+    if(pressZ < 0){ hint('下压后 Z 小于 0（' + pressZ.toFixed(1) + '）'); return; }
 
     // 蛇形点位（带行列，用于在目标板上标记）
     const pts = [];
@@ -3277,8 +3635,8 @@ INDEX_HTML = r"""<!DOCTYPE html>
     }
     for(let i = 0; i < pts.length; i++){
       if(pts[i].x < 0 || pts[i].x > 256 || pts[i].y < 0 || pts[i].y > 256){
-        setMoveHint('第 ' + (i + 1) + ' 块板超出范围：X ' +
-                    pts[i].x.toFixed(1) + ' Y ' + pts[i].y.toFixed(1));
+        hint('第 ' + (i + 1) + ' 块板超出范围：X ' +
+             pts[i].x.toFixed(1) + ' Y ' + pts[i].y.toFixed(1));
         return;
       }
     }
@@ -3394,6 +3752,10 @@ INDEX_HTML = r"""<!DOCTYPE html>
       cellNav = true;
       document.body.classList.add('nav-on');
       scanText.textContent = summary + '。点击目标板上的小板可移动到该小板';
+    }else if(fromBoard){
+      // 从板阵页发起：不弹对位窗口，结果留在状态栏
+      scanText.textContent = summary;
+      setGoStatus(summary);
     }else{
       scanText.textContent = summary;
       showAlignStep(4);
@@ -3497,23 +3859,46 @@ INDEX_HTML = r"""<!DOCTYPE html>
   }
 
   btnPushJob.addEventListener('click', async function(){
-    if(!selectedDev){ setPushHint('请先选择烧录器', true); return; }
-    if(!selectedFw){ setPushHint('请先选择固件', true); return; }
-    if(fwRom !== 'arm' && fwRom !== 'esp'){
-      setPushHint('STM8 暂不支持写入任务（设备端目前只实现了 ARM / ESP 目录）', true);
+    // 三个触点还没标完：这个「确认」只记录当前触点位置，不做步距校验、不写任务
+    if(boardInfo && !alignReady()){
+      if(recordAlignPoint()){
+        maskAlign.classList.remove('show');
+        setYLock(false);
+      }
       return;
     }
-    if(!boardInfo){ setPushHint('请先创建目标板', true); return; }
-    if(!zeroPos){ setPushHint('请先点击「确定已对准触点」记录零触点', true); return; }
 
-    const sx = parseFloat(stepXEl.value);
-    const sy = parseFloat(stepYEl.value);
-    if(!isFinite(sx) || !isFinite(sy) || sx <= 0 || sy <= 0){
-      setPushHint('请填写有效的小板步距（大于 0）', true);
-      return;
+    btnPushJob.disabled = true;
+    setPushHint('正在写入…');
+    const r = await pushJobNow();
+    btnPushJob.disabled = false;
+    setPushHint(r.msg, !r.ok);
+    if(r.ok){
+      // 写入成功：隐藏弹窗（保留零触点等对准数据），解锁顶部「自动烧录/存储」
+      maskAlign.classList.remove('show');
+      flowSt.s4 = true;
+      refreshFlow();
+      setMoveHint('已写入烧录器，可点击顶部「自动烧录/存储」烧录所有小板');
+    }
+  });
+
+  // 把规划结果写成 .job 推到设备 SD 卡；返回 {ok, msg}
+  async function pushJobNow(){
+    if(!selectedDev) return { ok:false, msg:'请先选择烧录器' };
+    if(!selectedFw)  return { ok:false, msg:'请先选择固件' };
+    if(fwRom !== 'arm' && fwRom !== 'esp'){
+      return { ok:false, msg:'STM8 暂不支持写入任务（设备端目前只实现了 ARM / ESP 目录）' };
+    }
+    if(!boardInfo) return { ok:false, msg:'请先创建目标板' };
+    if(!zeroPos)   return { ok:false, msg:'请先完成触点对位' };
+
+    const sx = (boardInfo.cols > 1) ? parseFloat(stepXEl.value) : 0;
+    const sy = (boardInfo.rows > 1) ? parseFloat(stepYEl.value) : 0;
+    if((boardInfo.cols > 1 && !(sx > 0)) || (boardInfo.rows > 1 && !(sy > 0))){
+      return { ok:false, msg:'请先完成触点对位' };
     }
     const p = parseFloat(pressHEl.value);
-    if(!isFinite(p) || p <= 0){ setPushHint('压紧高度无效', true); return; }
+    if(!isFinite(p) || p <= 0) return { ok:false, msg:'压紧高度无效' };
 
     // 蛇形路径（与「遍历所有触点」一致），保留 1 位小数
     function r1(v){ return Math.round(v * 10) / 10; }
@@ -3563,8 +3948,6 @@ INDEX_HTML = r"""<!DOCTYPE html>
       path:  pts
     };
 
-    btnPushJob.disabled = true;
-    setPushHint('正在写入…  共 ' + pts.length + ' 个触点');
     try{
       const r = await fetch('/api/job/push', {
         method:'POST',
@@ -3572,23 +3955,14 @@ INDEX_HTML = r"""<!DOCTYPE html>
         body: JSON.stringify({ id: selectedDev, job: job })
       });
       const j = await r.json();
-      if(!j.ok){
-        setPushHint('写入失败：' + (j.error || '未知错误'), true);
-        return;
-      }
-      setPushHint('已写入 ' + j.path + '\n共 ' + j.size + ' 字节 / ' +
-                  j.chunks + ' 块 · ' + pts.length + ' 个触点');
-      // 写入成功：隐藏弹窗（保留零触点等对准数据），解锁顶部「自动烧录/存储」
-      maskAlign.classList.remove('show');
-      flowSt.s4 = true;
-      refreshFlow();
-      setMoveHint('已写入烧录器，可点击顶部「自动烧录/存储」烧录所有小板');
+      if(!j.ok) return { ok:false, msg:'写入失败：' + (j.error || '未知错误') };
+      return { ok:true,
+               msg:'已写入 ' + j.path + '\n共 ' + j.size + ' 字节 / ' +
+                   j.chunks + ' 块 · ' + pts.length + ' 个触点' };
     }catch(err){
-      setPushHint('请求失败：' + err, true);
-    }finally{
-      btnPushJob.disabled = false;
+      return { ok:false, msg:'请求失败：' + err };
     }
-  });
+  }
 
   // 移动距离快捷选项
   distOpts.addEventListener('click', function(e){
@@ -3606,6 +3980,7 @@ INDEX_HTML = r"""<!DOCTYPE html>
       if(moving) return;
 
       const axis = btn.dataset.axis;
+      if(yLocked && axis === 'y'){ setMoveHint('Y 轴已锁定（对位同一行小板）'); return; }
       const dir  = parseInt(btn.dataset.dir, 10);
       const next = pos[axis] + dir * moveDist;
 
@@ -3629,7 +4004,7 @@ INDEX_HTML = r"""<!DOCTYPE html>
         }else{
           pos[axis] = next;
           syncPosInputs();
-          setMoveHint('请移动到 #1 号板的刷机触点上');
+          setMoveHint(alignMoveHint());
         }
       }catch(err){
         setMoveHint('请求失败：' + err);
@@ -3638,7 +4013,9 @@ INDEX_HTML = r"""<!DOCTYPE html>
         const ms = Math.max(400, (moveDist / (speed / 60)) * 1000 + 400);
         setTimeout(function(){
           moving = false;
-          all.forEach(function(b){ b.disabled = false; });
+          all.forEach(function(b){
+            b.disabled = yLocked && b.dataset.axis === 'y';
+          });
         }, ms);
       }
     });
@@ -3685,12 +4062,26 @@ INDEX_HTML = r"""<!DOCTYPE html>
         '<div class="meta">横向 <b>' + b.cols + '</b> 列 · 纵向 <b>' + b.rows + '</b> 行 · ' +
           '共 <b>' + b.total + '</b> 个小板</div>' +
         '<button class="board-edit" id="btnBoardEdit">修改</button>' +
-        '<button class="board-align" id="btnBoardAlign" hidden>小板对位</button>' +
+        '<div class="align-acts">' +
+          '<button class="board-align" id="btnAlign1">对位 1# 小板</button>' +
+          '<button class="board-align" id="btnAlignH">对位 ' + b.cols + '# 小板</button>' +
+          '<button class="board-align" id="btnAlignT">对位 ' + b.total + '# 小板</button>' +
+        '</div>' +
       '</div>' +
       '<div class="board-canvas">' +
         '<div class="canvas-tip">' +
           '<span class="legend"><i></i> 模拟烧录触点（每板 ' + per + ' 个）</span>' +
-          '<span>点击红线或标签可输入板间距（mm）</span>' +
+          '<span>依次对位 1#、横向最后、矩阵最后 3 个小板，自动算出全部触点位置</span>' +
+        '</div>' +
+        '<div class="go-acts" id="alignGoActs" style="display:none">' +
+          '<span class="go-label">已对位完成，可前往：</span>' +
+          '<button class="board-align" id="btnGo1">1# 小板</button>' +
+          '<button class="board-align" id="btnGoH">' + b.cols + '# 小板</button>' +
+          '<button class="board-align" id="btnGoT">' + b.total + '# 小板</button>' +
+          '<button class="board-align" id="btnTraverseAll">遍历所有小板</button>' +
+          '<button class="board-align" id="btnReadAll">读取所有小板信息</button>' +
+          '<button class="board-align" id="btnAlignDone">对位完成</button>' +
+          '<span class="go-status" id="goStatus"></span>' +
         '</div>' +
         '<div class="board-wrap" id="boardWrap">' +
           '<div class="board-grid" id="boardGrid">' + cells + '</div>' +
@@ -3702,11 +4093,30 @@ INDEX_HTML = r"""<!DOCTYPE html>
     const grid = document.getElementById('boardGrid');
     grid.style.gridTemplateColumns = 'repeat(' + b.cols + ', minmax(96px, 170px))';
 
+    const oldB = boardInfo;
     boardInfo = b;
+    // 板阵尺寸变了：旧的三点记录已失效，重新对位
+    if(!oldB || oldB.cols !== b.cols || oldB.rows !== b.rows) resetBoardPoints();
     updateAlignBtn();
 
-    const elBA = document.getElementById('btnBoardAlign');
-    if(elBA) elBA.addEventListener('click', function(){ btnAlign.click(); });
+    const elA1 = document.getElementById('btnAlign1');
+    if(elA1) elA1.addEventListener('click', function(){ openAlignTarget('first'); });
+    const elAH = document.getElementById('btnAlignH');
+    if(elAH) elAH.addEventListener('click', function(){ openAlignTarget('hlast'); });
+    const elAT = document.getElementById('btnAlignT');
+    if(elAT) elAT.addEventListener('click', function(){ openAlignTarget('tlast'); });
+    const elG1 = document.getElementById('btnGo1');
+    if(elG1) elG1.addEventListener('click', function(){ goToAligned('first', elG1); });
+    const elGH = document.getElementById('btnGoH');
+    if(elGH) elGH.addEventListener('click', function(){ goToAligned('hlast', elGH); });
+    const elGT = document.getElementById('btnGoT');
+    if(elGT) elGT.addEventListener('click', function(){ goToAligned('tlast', elGT); });
+    const elTA = document.getElementById('btnTraverseAll');
+    if(elTA) elTA.addEventListener('click', function(){ traverseAllBoards(elTA); });
+    const elRA = document.getElementById('btnReadAll');
+    if(elRA) elRA.addEventListener('click', function(){ readAllChips(elRA); });
+    const elAD = document.getElementById('btnAlignDone');
+    if(elAD) elAD.addEventListener('click', function(){ finishAlign(elAD); });
     const elBE = document.getElementById('btnBoardEdit');
     if(elBE) elBE.addEventListener('click', openModal);
 

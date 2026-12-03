@@ -5,7 +5,7 @@ Bambu Lab A1 局域网 MQTT 连接测试（电脑端）
 
 用法：
   python ailinktest.py                       # 用默认 IP/访问码，自动试 1883 -> 8883(TLS)
-  python ailinktest.py --host 192.168.1.100 --code <访问码>
+  python ailinktest.py --host 192.168.1.100 --code YOUR_ACCESS_CODE
   python ailinktest.py --port 1883 --wait 15
   python ailinktest.py --gcode "G28"         # 状态确认 IDLE 后，下发一行/多行 G-code
   python ailinktest.py --gcode "G28\\nG1 X100 Y100 Z20 F6000" --force
@@ -30,9 +30,9 @@ except ImportError:
     print("缺少 paho-mqtt：pip install paho-mqtt")
     sys.exit(2)
 
-DEFAULT_HOST = "192.168.1.100"      # 改成你的打印机 IP
-DEFAULT_CODE = "YOUR_ACCESS_CODE"   # 打印机屏幕「网络」里的 LAN 访问码
-DEFAULT_SN = "YOUR_PRINTER_SN"      # 打印机序列号（A1: 039...），可在 Bambu Studio 设备页查看
+DEFAULT_HOST = "192.168.1.100"
+DEFAULT_CODE = "YOUR_ACCESS_CODE"
+DEFAULT_SN = "YOUR_PRINTER_SN"   # 从 Bambu Studio 配置中取到
 USERNAME = "bblp"
 
 SN_RE = re.compile(r"^device/([^/]+)/report$")

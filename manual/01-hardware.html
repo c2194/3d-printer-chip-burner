@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>硬件与接线 · 刺儿头用户手册</title>
-<link rel="stylesheet" href="assets/manual.css">
+<link rel="stylesheet" href="assets/manual.css?v=4">
 <script>try{var t=localStorage.getItem('manual-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
 </head>
 <body data-page="01">
@@ -42,6 +42,8 @@
     <div class="grp">维护</div>
     <a href="11-update.html"><span class="num">11</span>升级与维护</a>
     <a href="12-faq.html"><span class="num">12</span>常见问题</a>
+    <div class="grp">产线扩展</div>
+    <a href="13-3dprint.html"><span class="num">13</span>3D 打印机自动烧录</a>
   </nav>
   <div class="side-foot">
     适用固件 1.12.36 及以上<br>
@@ -89,7 +91,7 @@
   <h2 id="header">目标端子定义</h2>
   <p>6 针端子是本机与目标芯片之间唯一的信号接口，<b>同一时间只能用于一种烧录/调试功能</b>。针号自左向右为 1→6：</p>
   <figure class="figure device-figure">
-    <img src="assets/端子定义.png" alt="接线端子定义：底部 6 针，1 3V3、2 D2、3 D3、4 GND、5 D5、6 D6">
+    <img src="assets/端子定义.png?v=2" alt="接线端子定义：底部 6 针，1 3V3、2 D2、3 D3、4 GND、5 D5、6 D6">
     <figcaption>接线端子定义（图 2）：1 3V3、2 D2、3 D3、4 GND、5 D5、6 D6；D2 / D3 / D5 / D6 为 IO 信号脚。</figcaption>
   </figure>
   <div class="tbl-wrap">
@@ -232,7 +234,7 @@
   </div>
 
   <h2 id="extension">功能扩展</h2>
-  <p>本机不提供内部引脚或改线扩展能力。需要与上位机、MES、机械臂、3D 打印机等产线系统联动时，请通过 <b>MQTT 远程控制</b> 完成：查询状态、探测目标芯片、指定固件名下发烧录任务、接收进度与结果。</p>
+  <p>本机不提供内部引脚或改线扩展能力。需要与上位机、MES、机械臂、3D 打印机等产线系统联动时，请通过 <b>MQTT 远程控制</b> 完成：查询状态、探测目标芯片、指定固件名下发烧录任务、接收进度与结果。3D 打印机自动换板烧录见 <a href="13-3dprint.html">第 13 章</a>。</p>
   <p>MQTT 命令、主题与 Python 示例见 <a href="10-mqtt.html">第 10 章</a>。</p>
 
   <nav class="pager">

@@ -12,10 +12,10 @@ import sys
 
 import paho.mqtt.client as mqtt
 
-HOST = "192.168.1.100"      # 改成你的打印机 IP
+HOST = "192.168.1.100"
 PORT = 8883
-CODE = "YOUR_ACCESS_CODE"   # LAN 访问码
-SN = "YOUR_PRINTER_SN"      # 打印机序列号
+CODE = "YOUR_ACCESS_CODE"
+SN = "YOUR_PRINTER_SN"
 
 full = {}
 got_pushall = False

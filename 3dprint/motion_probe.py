@@ -7,8 +7,8 @@ import time
 
 import paho.mqtt.client as mqtt
 
-HOST, PORT, CODE = "192.168.1.100", 8883, "YOUR_ACCESS_CODE"   # 打印机 IP / LAN 访问码
-SN = "YOUR_PRINTER_SN"                                          # 打印机序列号
+HOST, PORT, CODE = "192.168.1.100", 8883, "YOUR_ACCESS_CODE"
+SN = "YOUR_PRINTER_SN"
 
 T0 = time.time()
 last = {}
