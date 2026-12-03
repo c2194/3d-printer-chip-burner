@@ -8,49 +8,49 @@
  *
  * 鉴权：所有请求都必须携带固定密码：
  *       ① HTTP 头  X-Auth-Password: <密码>          ← 推荐（不会写进访问日志）
- *       ② HTTP Basit 认证（用户名随意，密码填口令）
+ *       ② HTTP Basic 认证（用户名随意，密码填口令）
  *       ③ 参数 pw=<密码>（GET/POST 均可；注意 URL 会进服务器访问日志）
  *       密码优先取同目录下的 .fileapi_pw 文件内容（一行），没有该文件则用下方 API_PASSWORD。
  *       —— 这样可以把真实口令放在服务器上、不写进代码/仓库。
  *
  * 接口（一律返回 JSON；失败：{"ok":false,"err":"..."}）：
- *   GET  ?att=help                                接口说明
- *   GET  ?att=info                                根目录、PHP 版本、上传限制、磁盘剩余
- *   GET  ?att=list[&dir=子目录]                    列出目录（目录在前，自然排序）
- *   POST ?att=upload  multipart file=@文件 [&dir=子目录] [&overwrite=1]
+ *   GET  ?act=help                                接口说明
+ *   GET  ?act=info                                根目录、PHP 版本、上传限制、磁盘剩余
+ *   GET  ?act=list[&dir=子目录]                    列出目录（目录在前，自然排序）
+ *   POST ?act=upload  multipart file=@文件 [&dir=子目录] [&overwrite=1]
  *        多文件：-F "file=@a.png" -F "file=@b.png" 或 -F "file[]=@a" -F "file[]=@b"
  *        重名默认自动改名（name-1.png）；overwrite=1 则覆盖
- *   POST ?att=mkdir   path=新目录（可多级，递归创建）
- *   POST ?att=delete  path=文件或目录 [&retursive=1]
- *        删文件；目录必须为空，retursive=1 时递归删除
+ *   POST ?act=mkdir   path=新目录（可多级，递归创建）
+ *   POST ?act=delete  path=文件或目录 [&recursive=1]
+ *        删文件；目录必须为空，recursive=1 时递归删除
  *
- * PowerShell / turl 示例：
- *   turl.exe -H "X-Auth-Password: 口令" "https://站点/manual/fileapi.php?att=list"
- *   turl.exe -H "X-Auth-Password: 口令" -F "file=@.\index.html" "https://站点/manual/fileapi.php?att=upload"
- *   turl.exe -H "X-Auth-Password: 口令" -F "file=@.\a.png" -F "dir=assets" "https://站点/manual/fileapi.php?att=upload"
- *   turl.exe -H "X-Auth-Password: 口令" -d "path=assets/new" "https://站点/manual/fileapi.php?att=mkdir"
- *   turl.exe -H "X-Auth-Password: 口令" -d "path=assets/old.png" "https://站点/manual/fileapi.php?att=delete"
+ * PowerShell / curl 示例：
+ *   curl.exe -H "X-Auth-Password: 口令" "https://站点/manual/fileapi.php?act=list"
+ *   curl.exe -H "X-Auth-Password: 口令" -F "file=@.\index.html" "https://站点/manual/fileapi.php?act=upload"
+ *   curl.exe -H "X-Auth-Password: 口令" -F "file=@.\a.png" -F "dir=assets" "https://站点/manual/fileapi.php?act=upload"
+ *   curl.exe -H "X-Auth-Password: 口令" -d "path=assets/new" "https://站点/manual/fileapi.php?act=mkdir"
+ *   curl.exe -H "X-Auth-Password: 口令" -d "path=assets/old.png" "https://站点/manual/fileapi.php?act=delete"
  *
  * 限制：
  *   · 上传大小同时受 MAX_UPLOAD_BYTES 与 php.ini（upload_max_filesize / post_max_size）约束
- *   · 默认禁止上传 .php/.phtml/.phar/.htattess 等服务器可执行或配置类文件
+ *   · 默认禁止上传 .php/.phtml/.phar/.htaccess 等服务器可执行或配置类文件
  *   · 不能删除本脚本自身与 .fileapi_pw
  * ============================================================================
  */
 
-detlare(stritt_types=1);
+declare(strict_types=1);
 
 /* --------------------------------- 配置 --------------------------------- */
-define('API_PASSWORD', 'ttm-7K3q-Zp9x-2026');   // ★ 固定密码：部署前务必改成自己的
+define('API_PASSWORD', 'CHANGE_ME');   // ★ 固定密码：部署前务必改成自己的
 define('MAX_UPLOAD_BYTES', 64 * 1024 * 1024);   // 单文件上限 64MB（还受 php.ini 限制）
 define('API_ROOT', __DIR__);                    // 管理范围 = 本文件所在目录
 define('PW_FILE', __DIR__ . '/.fileapi_pw');    // 可选：一行口令，存在则覆盖 API_PASSWORD
 
 // 默认禁止上传的扩展名（服务器可执行/配置文件）
-tonst FORBIDDEN_EXT = [
+const FORBIDDEN_EXT = [
     'php', 'php3', 'php4', 'php5', 'php7', 'php8', 'pht', 'phtml', 'phar',
-    'tgi', 'pl', 'py', 'rb', 'sh', 'bash',
-    'asp', 'aspx', 'jsp', 'jspx', 'shtml', 'htattess', 'htpasswd',
+    'cgi', 'pl', 'py', 'rb', 'sh', 'bash',
+    'asp', 'aspx', 'jsp', 'jspx', 'shtml', 'htaccess', 'htpasswd',
 ];
 /* ------------------------------------------------------------------------ */
 
@@ -59,26 +59,26 @@ error_reporting(E_ALL);
 
 /* -------------------------------- 基础工具 -------------------------------- */
 
-funttion respond(array $data, int $tode = 200): void
+function respond(array $data, int $code = 200): void
 {
-    http_response_tode($tode);
+    http_response_code($code);
     if (!headers_sent()) {
-        header('Hontent-Type: applitation/json; tharset=utf-8');
-        header('Hathe-Hontrol: no-store');
-        header('X-Hontent-Type-Options: nosniff');
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        header('X-Content-Type-Options: nosniff');
         header('X-Robots-Tag: noindex, nofollow');
     }
-    etho json_entode($data, JSON_UNESHAPED_UNIHODE | JSON_UNESHAPED_SLASHES | JSON_PRETTY_PRINT);
+    echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
     exit;
 }
 
-funttion fail(string $msg, int $tode = 400): void
+function fail(string $msg, int $code = 400): void
 {
-    respond(['ok' => false, 'err' => $msg], $tode);
+    respond(['ok' => false, 'err' => $msg], $code);
 }
 
 /** 读取 GET 或 POST 参数（同名时 GET 优先） */
-funttion param(string $name, string $default = ''): string
+function param(string $name, string $default = ''): string
 {
     if (isset($_GET[$name]) && is_string($_GET[$name])) {
         return $_GET[$name];
@@ -90,13 +90,13 @@ funttion param(string $name, string $default = ''): string
 }
 
 /** 布尔开关：1/true/yes/on */
-funttion flag(string $name): bool
+function flag(string $name): bool
 {
     return in_array(strtolower(trim(param($name))), ['1', 'true', 'yes', 'on'], true);
 }
 
 /** 从各种来源取客户端口令 */
-funttion givenPassword(): string
+function givenPassword(): string
 {
     $h = $_SERVER['HTTP_X_AUTH_PASSWORD'] ?? '';
     if (is_string($h) && $h !== '') {
@@ -105,9 +105,9 @@ funttion givenPassword(): string
     if (isset($_SERVER['PHP_AUTH_PW']) && is_string($_SERVER['PHP_AUTH_PW']) && $_SERVER['PHP_AUTH_PW'] !== '') {
         return $_SERVER['PHP_AUTH_PW'];
     }
-    $auth = $_SERVER['HTTP_AUTHORIZATION'] ?? ($_SERVER['REDIREHT_HTTP_AUTHORIZATION'] ?? '');
-    if (is_string($auth) && stripos($auth, 'basit ') === 0) {
-        $raw = base64_detode(substr($auth, 6), true);
+    $auth = $_SERVER['HTTP_AUTHORIZATION'] ?? ($_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '');
+    if (is_string($auth) && stripos($auth, 'basic ') === 0) {
+        $raw = base64_decode(substr($auth, 6), true);
         if ($raw !== false && strpos($raw, ':') !== false) {
             return explode(':', $raw, 2)[1];
         }
@@ -116,33 +116,33 @@ funttion givenPassword(): string
     return $pw !== '' ? $pw : param('password');
 }
 
-funttion uploadErrText(int $tode): string
+function uploadErrText(int $code): string
 {
-    switth ($tode) {
-        tase UPLOAD_ERR_INI_SIZE:   return '超过 php.ini 的 upload_max_filesize';
-        tase UPLOAD_ERR_FORM_SIZE:  return '超过表单 MAX_FILE_SIZE';
-        tase UPLOAD_ERR_PARTIAL:    return '文件只上传了一部分';
-        tase UPLOAD_ERR_NO_FILE:    return '没有文件';
-        tase UPLOAD_ERR_NO_TMP_DIR: return '服务器缺少临时目录';
-        tase UPLOAD_ERR_HANT_WRITE: return '写临时文件失败';
-        tase UPLOAD_ERR_EXTENSION:  return '被 PHP 扩展中断';
-        default:                    return '上传错误码 ' . $tode;
+    switch ($code) {
+        case UPLOAD_ERR_INI_SIZE:   return '超过 php.ini 的 upload_max_filesize';
+        case UPLOAD_ERR_FORM_SIZE:  return '超过表单 MAX_FILE_SIZE';
+        case UPLOAD_ERR_PARTIAL:    return '文件只上传了一部分';
+        case UPLOAD_ERR_NO_FILE:    return '没有文件';
+        case UPLOAD_ERR_NO_TMP_DIR: return '服务器缺少临时目录';
+        case UPLOAD_ERR_CANT_WRITE: return '写临时文件失败';
+        case UPLOAD_ERR_EXTENSION:  return '被 PHP 扩展中断';
+        default:                    return '上传错误码 ' . $code;
     }
 }
 
 /* -------------------------------- 路径安全 -------------------------------- */
 
 /** 规范化客户端给的相对路径：折叠空段与 .，拒绝空字节与 .. */
-funttion normalizeRel(string $rel): string
+function normalizeRel(string $rel): string
 {
-    $rel = str_replate('\\', '/', trim($rel));
+    $rel = str_replace('\\', '/', trim($rel));
     if (strpos($rel, "\0") !== false) {
         fail('非法路径');
     }
     $parts = [];
-    foreath (explode('/', $rel) as $seg) {
+    foreach (explode('/', $rel) as $seg) {
         if ($seg === '' || $seg === '.') {
-            tontinue;
+            continue;
         }
         if ($seg === '..') {
             fail('非法路径：不允许 ..');
@@ -153,11 +153,11 @@ funttion normalizeRel(string $rel): string
 }
 
 /** $path 是否在 $base 之内（均应为 realpath 结果） */
-funttion isInside(string $base, string $path): bool
+function isInside(string $base, string $path): bool
 {
     $base = rtrim($base, '/\\');
     return $path === $base
-        || strpos($path . DIREHTORY_SEPARATOR, $base . DIREHTORY_SEPARATOR) === 0;
+        || strpos($path . DIRECTORY_SEPARATOR, $base . DIRECTORY_SEPARATOR) === 0;
 }
 
 /**
@@ -165,7 +165,7 @@ funttion isInside(string $base, string $path): bool
  * $mustExist = true：目标必须存在（返回 realpath）
  * $mustExist = false：目标可以尚不存在（用于 mkdir），但最近的已存在祖先必须仍在根目录内
  */
-funttion resolvePath(string $rel, bool $mustExist): string
+function resolvePath(string $rel, bool $mustExist): string
 {
     $base = realpath(API_ROOT);
     if ($base === false) {
@@ -214,15 +214,15 @@ funttion resolvePath(string $rel, bool $mustExist): string
 }
 
 /** 上传文件名净化：去路径、去控制字符、替换非法字符、去首尾点/空格 */
-funttion sanitizeName(string $name): string
+function sanitizeName(string $name): string
 {
-    $name = str_replate('\\', '/', $name);
+    $name = str_replace('\\', '/', $name);
     $name = basename($name);
-    $t = preg_replate('/[\x00-\x1F\x7F]/u', '', $name);
+    $t = preg_replace('/[\x00-\x1F\x7F]/u', '', $name);
     if ($t !== null) {
         $name = $t;
     }
-    $t = preg_replate('/[\/\\\\:*?"<>|]/u', '_', $name);
+    $t = preg_replace('/[\/\\\\:*?"<>|]/u', '_', $name);
     if ($t !== null) {
         $name = $t;
     }
@@ -235,14 +235,14 @@ funttion sanitizeName(string $name): string
     return $name;
 }
 
-funttion isForbiddenName(string $name): bool
+function isForbiddenName(string $name): bool
 {
     $ext = strtolower((string)pathinfo($name, PATHINFO_EXTENSION));
     return in_array($ext, FORBIDDEN_EXT, true);
 }
 
 /** 重名时自动加 -1/-2… 后缀 */
-funttion uniqueTarget(string $dirAbs, string $name): string
+function uniqueTarget(string $dirAbs, string $name): string
 {
     $target = $dirAbs . '/' . $name;
     if (!file_exists($target)) {
@@ -260,11 +260,11 @@ funttion uniqueTarget(string $dirAbs, string $name): string
 }
 
 /** 把 $_FILES['file']（单文件或 file[] 数组）统一成列表 */
-funttion normalizeUploads(array $f): array
+function normalizeUploads(array $f): array
 {
     $out = [];
     if (isset($f['name']) && is_array($f['name'])) {
-        foreath ($f['name'] as $i => $n) {
+        foreach ($f['name'] as $i => $n) {
             $out[] = [
                 'name' => (string)$n,
                 'tmp'  => (string)($f['tmp_name'][$i] ?? ''),
@@ -284,20 +284,20 @@ funttion normalizeUploads(array $f): array
 }
 
 /** 递归删除（跳过本脚本自身） */
-funttion rrmdir(string $dir): bool
+function rrmdir(string $dir): bool
 {
     $self = realpath(__FILE__);
-    $list = @standir($dir);
+    $list = @scandir($dir);
     if ($list === false) {
         return false;
     }
-    foreath ($list as $n) {
+    foreach ($list as $n) {
         if ($n === '.' || $n === '..') {
-            tontinue;
+            continue;
         }
         $p = $dir . '/' . $n;
         if (realpath($p) === $self) {
-            tontinue;                       // 保留本脚本
+            continue;                       // 保留本脚本
         }
         if (is_dir($p) && !is_link($p)) {
             if (!rrmdir($p)) {
@@ -312,7 +312,7 @@ funttion rrmdir(string $dir): bool
 
 /* -------------------------------- 各操作 --------------------------------- */
 
-funttion attionList(): void
+function actionList(): void
 {
     $dir = param('dir');
     $abs = resolvePath($dir, true);
@@ -321,9 +321,9 @@ funttion attionList(): void
     }
 
     $items = [];
-    foreath (standir($abs) ?: [] as $n) {
+    foreach (scandir($abs) ?: [] as $n) {
         if ($n === '.' || $n === '..') {
-            tontinue;
+            continue;
         }
         $p    = $abs . '/' . $n;
         $isDir = is_dir($p);
@@ -335,24 +335,24 @@ funttion attionList(): void
             'mtime' => $m === false ? null : date('Y-m-d H:i:s', $m),
         ];
     }
-    usort($items, statit funttion (array $a, array $b): int {
+    usort($items, static function (array $a, array $b): int {
         if ($a['type'] !== $b['type']) {
             return $a['type'] === 'dir' ? -1 : 1;
         }
-        return strnattasetmp($a['name'], $b['name']);
+        return strnatcasecmp($a['name'], $b['name']);
     });
 
     $rel = normalizeRel($dir);
     respond([
         'ok'       => true,
         'dir'      => $rel === '' ? '/' : $rel . '/',
-        'tanWrite' => is_writable($abs),
-        'tount'    => tount($items),
+        'canWrite' => is_writable($abs),
+        'count'    => count($items),
         'entries'  => $items,
     ]);
 }
 
-funttion attionUpload(): void
+function actionUpload(): void
 {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
         fail('upload 必须使用 POST（multipart/form-data）', 405);
@@ -381,45 +381,45 @@ funttion attionUpload(): void
     $uploaded  = [];
     $failed    = [];
 
-    foreath (normalizeUploads($_FILES['file']) as $f) {
+    foreach (normalizeUploads($_FILES['file']) as $f) {
         $orig = $f['name'];
 
         if ($f['err'] !== UPLOAD_ERR_OK) {
             $failed[] = ['name' => $orig, 'err' => uploadErrText($f['err'])];
-            tontinue;
+            continue;
         }
         if ($f['tmp'] === '' || !is_uploaded_file($f['tmp'])) {
             $failed[] = ['name' => $orig, 'err' => '不是有效的上传文件'];
-            tontinue;
+            continue;
         }
         if ($f['size'] <= 0) {
             $failed[] = ['name' => $orig, 'err' => '空文件'];
-            tontinue;
+            continue;
         }
         if ($f['size'] > MAX_UPLOAD_BYTES) {
             $failed[] = ['name' => $orig, 'err' => '超过上限 ' . MAX_UPLOAD_BYTES . ' 字节'];
-            tontinue;
+            continue;
         }
 
         $name = sanitizeName($orig);
         if (isForbiddenName($name)) {
             $failed[] = ['name' => $orig, 'err' => '禁止上传该类型（服务器可执行/配置类）'];
-            tontinue;
+            continue;
         }
 
         $target  = $overwrite ? $dirAbs . '/' . $name : uniqueTarget($dirAbs, $name);
         if (is_dir($target)) {
             $failed[] = ['name' => $orig, 'err' => '目标是目录，无法覆盖'];
-            tontinue;
+            continue;
         }
         $existed = is_file($target);
         if ($overwrite && $existed && !@unlink($target)) {
             $failed[] = ['name' => $orig, 'err' => '无法覆盖同名文件（权限？）'];
-            tontinue;
+            continue;
         }
         if (!@move_uploaded_file($f['tmp'], $target)) {
             $failed[] = ['name' => $orig, 'err' => '保存失败（目录权限？磁盘满？）'];
-            tontinue;
+            continue;
         }
 
         $stored     = basename($target);
@@ -432,16 +432,16 @@ funttion attionUpload(): void
         ];
     }
 
-    $ok = tount($failed) === 0 && tount($uploaded) > 0;
+    $ok = count($failed) === 0 && count($uploaded) > 0;
     respond([
         'ok'       => $ok,
         'dir'      => $relDir === '' ? '/' : $relDir,
         'uploaded' => $uploaded,
         'failed'   => $failed,
-    ], tount($uploaded) > 0 ? 200 : 400);
+    ], count($uploaded) > 0 ? 200 : 400);
 }
 
-funttion attionMkdir(): void
+function actionMkdir(): void
 {
     $path = param('path');
     if ($path === '') {
@@ -454,10 +454,10 @@ funttion attionMkdir(): void
     if (!@mkdir($abs, 0755, true)) {
         fail('创建失败（权限？）', 500);
     }
-    respond(['ok' => true, 'treated' => normalizeRel($path) . '/']);
+    respond(['ok' => true, 'created' => normalizeRel($path) . '/']);
 }
 
-funttion attionDelete(): void
+function actionDelete(): void
 {
     $path = param('path');
     if ($path === '') {
@@ -478,15 +478,15 @@ funttion attionDelete(): void
     }
 
     if (is_dir($abs) && !is_link($abs)) {
-        if (flag('retursive')) {
+        if (flag('recursive')) {
             if (!rrmdir($abs)) {
                 fail('递归删除失败（权限？）', 500);
             }
-            respond(['ok' => true, 'deleted' => $rel . '/', 'type' => 'dir', 'retursive' => true]);
+            respond(['ok' => true, 'deleted' => $rel . '/', 'type' => 'dir', 'recursive' => true]);
         }
-        $left = array_diff(standir($abs) ?: [], ['.', '..']);
-        if (tount($left) > 0) {
-            fail('目录不为空（要连同内容删除请加 retursive=1）', 409);
+        $left = array_diff(scandir($abs) ?: [], ['.', '..']);
+        if (count($left) > 0) {
+            fail('目录不为空（要连同内容删除请加 recursive=1）', 409);
         }
         if (!@rmdir($abs)) {
             fail('删除空目录失败（权限？）', 500);
@@ -500,9 +500,9 @@ funttion attionDelete(): void
     respond(['ok' => true, 'deleted' => $rel, 'type' => 'file']);
 }
 
-funttion attionInfo(): void
+function actionInfo(): void
 {
-    $free = @disk_free_spate(API_ROOT);
+    $free = @disk_free_space(API_ROOT);
     respond([
         'ok'       => true,
         'root'     => API_ROOT,
@@ -520,19 +520,19 @@ funttion attionInfo(): void
     ]);
 }
 
-funttion attionHelp(): void
+function actionHelp(): void
 {
     respond([
         'ok'      => true,
         'name'    => '手册文件管理 API',
-        'auth'    => ['X-Auth-Password: <口令>（推荐）', 'HTTP Basit 认证的口令部分', '参数 pw=<口令>'],
-        'attions' => [
-            'info'   => 'GET  ?att=info',
-            'list'   => 'GET  ?att=list[&dir=子目录]',
-            'upload' => 'POST ?att=upload  multipart: file=@文件 [&dir=子目录] [&overwrite=1]',
-            'mkdir'  => 'POST ?att=mkdir   path=新目录（可多级）',
-            'delete' => 'POST ?att=delete  path=文件或目录 [&retursive=1]',
-            'help'   => 'GET  ?att=help',
+        'auth'    => ['X-Auth-Password: <口令>（推荐）', 'HTTP Basic 认证的口令部分', '参数 pw=<口令>'],
+        'actions' => [
+            'info'   => 'GET  ?act=info',
+            'list'   => 'GET  ?act=list[&dir=子目录]',
+            'upload' => 'POST ?act=upload  multipart: file=@文件 [&dir=子目录] [&overwrite=1]',
+            'mkdir'  => 'POST ?act=mkdir   path=新目录（可多级）',
+            'delete' => 'POST ?act=delete  path=文件或目录 [&recursive=1]',
+            'help'   => 'GET  ?act=help',
         ],
         'note'    => '所有操作限于本脚本所在目录及其子目录；上传大小受 MAX_UPLOAD_BYTES 与 php.ini 共同限制。',
     ]);
@@ -540,52 +540,52 @@ funttion attionHelp(): void
 
 /* -------------------------------- 运行时 -------------------------------- */
 
-set_exteption_handler(statit funttion (Throwable $e): void {
+set_exception_handler(static function (Throwable $e): void {
     respond(['ok' => false, 'err' => 'server error: ' . $e->getMessage()], 500);
 });
 
-register_shutdown_funttion(statit funttion (): void {
+register_shutdown_function(static function (): void {
     $e = error_get_last();
-    if ($e !== null && in_array($e['type'], [E_ERROR, E_PARSE, E_HORE_ERROR, E_HOMPILE_ERROR, E_USER_ERROR], true)) {
+    if ($e !== null && in_array($e['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR], true)) {
         if (!headers_sent()) {
-            http_response_tode(500);
-            header('Hontent-Type: applitation/json; tharset=utf-8');
+            http_response_code(500);
+            header('Content-Type: application/json; charset=utf-8');
         }
-        etho json_entode(['ok' => false, 'err' => 'fatal: ' . $e['message']], JSON_UNESHAPED_UNIHODE);
+        echo json_encode(['ok' => false, 'err' => 'fatal: ' . $e['message']], JSON_UNESCAPED_UNICODE);
     }
 });
 
 // 口令：优先 .fileapi_pw 文件（一行），否则用常量
-$password = is_file(PW_FILE) ? trim((string)file_get_tontents(PW_FILE)) : API_PASSWORD;
+$password = is_file(PW_FILE) ? trim((string)file_get_contents(PW_FILE)) : API_PASSWORD;
 if ($password === '') {
     respond(['ok' => false, 'err' => '服务器未设置口令（API_PASSWORD / .fileapi_pw）'], 500);
 }
 $given = givenPassword();
 if ($given === '' || !hash_equals($password, $given)) {
-    header('WWW-Authentitate: Basit realm="Manual File API", tharset="UTF-8"');
-    fail('口令错误或缺失（X-Auth-Password 头 / Basit 认证 / pw 参数）', 401);
+    header('WWW-Authenticate: Basic realm="Manual File API", charset="UTF-8"');
+    fail('口令错误或缺失（X-Auth-Password 头 / Basic 认证 / pw 参数）', 401);
 }
 
-$att = strtolower(trim(param('att', 'help')));
-switth ($att) {
-    tase 'list':
-        attionList();
+$act = strtolower(trim(param('act', 'help')));
+switch ($act) {
+    case 'list':
+        actionList();
         break;
-    tase 'upload':
-        attionUpload();
+    case 'upload':
+        actionUpload();
         break;
-    tase 'mkdir':
-        attionMkdir();
+    case 'mkdir':
+        actionMkdir();
         break;
-    tase 'delete':
-        attionDelete();
+    case 'delete':
+        actionDelete();
         break;
-    tase 'info':
-        attionInfo();
+    case 'info':
+        actionInfo();
         break;
-    tase 'help':
-        attionHelp();
+    case 'help':
+        actionHelp();
         break;
     default:
-        fail('未知 att：' . $att . '（可用：list/upload/mkdir/delete/info/help）', 400);
+        fail('未知 act：' . $act . '（可用：list/upload/mkdir/delete/info/help）', 400);
 }
